@@ -50,6 +50,20 @@ export interface ShipmentMapProps {
   className?: string
 }
 
+/**
+ * CSS transform that turns the vehicle icon towards the destination. `heading` is the compass
+ * bearing (0 = north, 90 = east). The truck, ship and train icons face east; the plane faces
+ * north-east. Ground and sea vehicles are mirrored when heading west so they never drive upside
+ * down, and tilted at most 35° so they stay level on the map; the plane turns freely.
+ */
+function facing(mode: TransportMode | 'Parcel', heading: number) {
+  if (mode === 'Parcel' || mode === 'Rail') return 'none'
+  if (mode === 'Air') return `rotate(${heading - 45}deg)`
+  const west = heading < 0
+  const tilt = Math.max(-35, Math.min(35, west ? heading + 90 : heading - 90))
+  return west ? `rotate(${tilt}deg) scaleX(-1)` : `rotate(${tilt}deg)`
+}
+
 const along = (google: any, o: LatLng, d: LatLng, f: number): LatLng => {
   const p = google.maps.geometry.spherical.interpolate(new google.maps.LatLng(o), new google.maps.LatLng(d), Math.max(0, Math.min(1, f)))
   return { lat: p.lat(), lng: p.lng() }
@@ -92,8 +106,8 @@ export default function ShipmentMap({ route, origin, destination, status, pct, m
         icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.6, strokeColor: NAVY, scale: 3 }, offset: '0', repeat: '14px' }],
       }),
       trail,
-      new AdvancedMarkerElement({ map: m, position: o, title: `Origin: ${origin}`, content: pin(google, RED, 'A') }),
-      new AdvancedMarkerElement({ map: m, position: d, title: `Destination: ${destination}`, content: pin(google, BLUE, 'B') }),
+      new AdvancedMarkerElement({ map: m, position: o, title: `Origin: ${origin}`, content: pin(google, RED, 'A'), zIndex: 1 }),
+      new AdvancedMarkerElement({ map: m, position: d, title: `Destination: ${destination}`, content: pin(google, BLUE, 'B'), zIndex: 1 }),
       marker,
     ]
     pkg.current = { marker, el, trail }
@@ -115,7 +129,14 @@ export default function ShipmentMap({ route, origin, destination, status, pct, m
     trail.setPath([o, here])
     const label = el.querySelector('[data-label]') as HTMLElement
     label.textContent = moving && pct < 100 ? `${status} · ${MODE_INFO[mode].speed} km/h` : status
-    ;(el.querySelector('[data-icon]') as SVGElement).innerHTML = ICONS[moving || status === 'Delivered' ? mode : 'Parcel']
+    const kind = moving || status === 'Delivered' ? mode : 'Parcel'
+    const icon = el.querySelector('[data-icon]') as SVGElement
+    icon.innerHTML = ICONS[kind]
+    // Face the destination (or keep the last direction of travel once it has arrived).
+    const ll = (p: LatLng) => new google.maps.LatLng(p)
+    const heading = pct >= 99.9 || status === 'Delivered' ? google.maps.geometry.spherical.computeHeading(ll(o), ll(d)) : google.maps.geometry.spherical.computeHeading(ll(here), ll(d))
+    icon.style.transform = facing(kind, heading)
+    icon.style.transition = 'transform .6s ease'
   }, [route, pct, status, mode, moving])
 
   return (
