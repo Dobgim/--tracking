@@ -60,6 +60,13 @@ app.get('/api/health', wrap(async (_req, res) => {
   res.json({ ok: true })
 }))
 
+app.get('/api/track/:code/invoice', wrap(async (req, res) => {
+  const invoice = await ships.publicInvoice(req.params.code)
+  if (!invoice) return res.status(404).json({ error: 'No shipment found for that tracking number.' })
+  const { companyAddress, companyVat } = await getSettings()
+  res.set('Cache-Control', 'no-store').json({ invoice, company: { companyAddress, companyVat } })
+}))
+
 app.get('/api/track/:code', wrap(async (req, res) => {
   const shipment = await ships.track(req.params.code)
   res.json({ shipment })

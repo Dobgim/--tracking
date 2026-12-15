@@ -139,6 +139,15 @@ export interface Shipment extends ShipmentInput, MovementFields {
   updated_at: string
 }
 
+/** The shipment fields an invoice needs (the admin passes a full Shipment, /track a public copy). */
+export type InvoiceShipment = Pick<
+  Shipment,
+  | 'tracking_number' | 'created_at' | 'shipment_type' | 'service_level' | 'quantity' | 'weight_kg'
+  | 'origin' | 'destination' | 'origin_city' | 'origin_country' | 'destination_city' | 'destination_country'
+  | 'pickup_date' | 'estimated_delivery' | 'currency' | 'shipping_cost' | 'insurance_cost' | 'customs_cost'
+  | 'other_cost' | 'tax_rate' | 'payment_status' | 'payment_method' | 'invoice_note' | 'sender' | 'receiver'
+>
+
 export interface ShipmentEvent {
   id: string
   shipment_id: string

@@ -7,7 +7,7 @@ import { brand, img } from '../data/site'
 import { errorMessage, store } from '../lib/store'
 import { MODE_INFO, fmtDuration, fmtKm, fmtPct } from '../lib/movement'
 import { useJourney } from '../lib/useJourney'
-import { STATUS_STYLE, place, type PublicShipment } from '../lib/types'
+import { STATUS_STYLE, fmtMoney, invoiceTotals, place, type InvoiceShipment, type PublicShipment } from '../lib/types'
 
 const fmtDate = (d: string) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')
 const fmtDateTime = (d: string) => new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -31,6 +31,84 @@ function Panel({ icon, title, children }: { icon: IconName; title: string; child
         {title}
       </h2>
       <dl>{children}</dl>
+    </section>
+  )
+}
+
+const PAY_STYLE: Record<string, string> = {
+  Paid: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Unpaid: 'bg-amber-50 text-amber-800 ring-amber-200',
+  'Partially paid': 'bg-blue-50 text-blue-700 ring-blue-200',
+  Refunded: 'bg-slate-100 text-slate-700 ring-slate-300',
+}
+
+/** The shipment's invoice: a summary and a PDF download with a scan-to-track QR code. */
+function Invoice({ code, updatedAt }: { code: string; updatedAt: string }) {
+  const [data, setData] = useState<{ invoice: InvoiceShipment; company: { companyAddress: string; companyVat: string } } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let live = true
+    store.invoice(code).then((d) => live && setData(d), () => {})
+    return () => {
+      live = false
+    }
+  }, [code, updatedAt])
+
+  if (!data) return null
+  const inv = data.invoice
+  const t = invoiceTotals(inv)
+  const no = `INV-${inv.tracking_number.replace(/^EP-/, '')}`
+  const charges: [string, number | null][] = [
+    ['Shipping charge', inv.shipping_cost],
+    ['Insurance', inv.insurance_cost],
+    ['Customs & duties', inv.customs_cost],
+    ['Other fees', inv.other_cost],
+  ]
+
+  const download = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const { downloadInvoice } = await import('../admin/invoice')
+      await downloadInvoice(inv, data.company)
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-5 md:px-8">
+        <h2 className="flex items-center gap-2.5 text-[17px] font-bold">
+          <span className="grid size-9 place-items-center rounded-lg bg-alert text-blue"><Icon name="doc" size={18} /></span>
+          Invoice <span className="font-semibold text-muted">{no}</span>
+        </h2>
+        <div className="flex items-center gap-3">
+          <span className={`rounded-full px-3 py-1 text-[13px] font-bold ring-1 ring-inset ${PAY_STYLE[inv.payment_status] ?? PAY_STYLE.Unpaid}`}>{inv.payment_status}</span>
+          <button onClick={download} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-blue px-5 py-2.5 text-[14px] font-bold text-white transition hover:bg-navy disabled:opacity-60">
+            <Icon name="doc" size={16} /> {busy ? 'Preparing…' : 'Download invoice (PDF)'}
+          </button>
+        </div>
+      </div>
+      <div className="grid gap-6 px-6 py-5 md:grid-cols-[1fr_300px] md:px-8">
+        <dl>
+          {charges.filter(([k, v]) => k === 'Shipping charge' || (v ?? 0) > 0).map(([k, v]) => (
+            <Row key={k} label={k}>{fmtMoney(v ?? 0, inv.currency)}</Row>
+          ))}
+          {inv.payment_method && <Row label="Payment method">{inv.payment_method}</Row>}
+        </dl>
+        <div className="self-start rounded-xl bg-paper p-5">
+          <div className="flex justify-between text-[14px]"><span className="text-muted">Subtotal</span><span className="font-semibold text-ink">{fmtMoney(t.subtotal, inv.currency)}</span></div>
+          <div className="mt-2 flex justify-between text-[14px]"><span className="text-muted">VAT ({inv.tax_rate ?? 0}%)</span><span className="font-semibold text-ink">{fmtMoney(t.tax, inv.currency)}</span></div>
+          <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3"><span className="font-bold text-ink">Total</span><span className="font-display text-[22px] font-extrabold text-navy">{fmtMoney(t.total, inv.currency)}</span></div>
+        </div>
+        {error && <p className="text-[14px] text-red-600 md:col-span-2">{error}</p>}
+        <p className="text-[13px] text-muted md:col-span-2">The PDF includes a QR code that opens this tracking page. Questions about the invoice? Email <a href={`mailto:${brand.email}`} className="font-semibold text-blue hover:underline">{brand.email}</a>.</p>
+      </div>
     </section>
   )
 }
@@ -128,6 +206,8 @@ function Result({ s }: { s: PublicShipment }) {
           </Row>
         </Panel>
       </div>
+
+      <Invoice code={s.tracking_number} updatedAt={s.updated_at} />
 
       <section className="rounded-2xl bg-white p-6 ring-1 ring-line md:p-8">
         <h2 className="mb-6 flex items-center gap-2.5 text-[17px] font-bold">

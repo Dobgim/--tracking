@@ -3,7 +3,8 @@
 
 import { brand } from '../data/site'
 import type { SiteSettings } from '../lib/store'
-import { fmtMoney, invoiceTotals, place, type Shipment } from '../lib/types'
+import { fmtMoney, invoiceTotals, place, type InvoiceShipment, type Shipment } from '../lib/types'
+
 
 type RGB = [number, number, number]
 const NAVY: RGB = [11, 29, 58]
@@ -21,7 +22,7 @@ const STATUS_COLORS: Record<string, { bg: RGB; fg: RGB }> = {
   Refunded: { bg: [241, 245, 249], fg: [71, 85, 105] },
 }
 
-export const invoiceNumber = (s: Shipment) => `INV-${s.tracking_number.replace(/^EP-/, '')}`
+export const invoiceNumber = (s: Pick<Shipment, 'tracking_number'>) => `INV-${s.tracking_number.replace(/^EP-/, '')}`
 
 /** jsPDF's built-in fonts use the Windows-1252 character set; swap characters it cannot draw. */
 const clean = (t: string) =>
@@ -49,7 +50,7 @@ function logoPng(): Promise<string | null> {
   })
 }
 
-export async function downloadInvoice(s: Shipment, settings: Pick<SiteSettings, 'companyAddress' | 'companyVat'>) {
+export async function downloadInvoice(s: InvoiceShipment, settings: Pick<SiteSettings, 'companyAddress' | 'companyVat'>) {
   const [{ jsPDF }, QRCode, logo] = await Promise.all([import('jspdf'), import('qrcode'), logoPng()])
   const trackUrl = `${window.location.origin}/track?code=${encodeURIComponent(s.tracking_number)}`
   const qr = await QRCode.toDataURL(trackUrl, { margin: 1, width: 360, errorCorrectionLevel: 'M', color: { dark: '#0b1d3a', light: '#ffffff' } })
