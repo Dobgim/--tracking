@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import PageBanner from '../components/PageBanner'
-import { brand } from '../data/site'
-import TrustBar from '../sections/TrustBar'
+import { Icon } from '../components/Icons'
+import PageHeader from '../components/PageHeader'
+import { brand, services, shippingMethods } from '../data/site'
 
-const useTitle = (t: string) =>
+export const useTitle = (t: string) =>
   useEffect(() => {
     document.title = `${t} | ${brand.name}`
   }, [t])
@@ -13,158 +13,91 @@ export function About() {
   useTitle('About')
   return (
     <>
-      <PageBanner image="/img/img-about-freight.jpg" title={`About ${brand.name}`}>
-        A dependable freight partner, focused on clear communication and careful coordination from pickup to delivery.
-      </PageBanner>
-      <section className="bg-white px-5 py-14 md:px-10 md:py-20">
-        <div className="mx-auto grid max-w-[1175px] items-center gap-9 md:grid-cols-2 md:gap-14">
-          <div className="overflow-hidden rounded">
-            <img
-              src="/img/img-about-freight.jpg"
-              alt="Freight containers ready for transport"
-              className="block aspect-[4/3] w-full object-cover"
-            />
+      <PageHeader eyebrow="About us" title="Delivery you can follow, every step of the way.">
+        {brand.name} moves parcels, documents and freight across Europe and beyond, and keeps you informed from pickup to delivery.
+      </PageHeader>
+
+      <section className="bg-white px-5 py-20 md:px-8 md:py-24">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 md:grid-cols-2 md:gap-16">
+          <div className="overflow-hidden rounded-3xl">
+            <img src="/img/img-about-freight.jpg" alt="Shipments ready for transport" className="aspect-[4/3] w-full object-cover" />
           </div>
           <div>
-            <p className="mb-2 text-[11px] font-bold tracking-[2px] text-blue">WHO WE ARE</p>
-            <h2 className="mb-4 text-[30px] leading-9 font-bold text-navy">Freight moving forward, together.</h2>
-            <p className="mb-4 text-[15px] leading-7 text-[#4b5563]">
-              Shipping takes more than getting a load from one place to another. It takes careful planning,
-              responsive support, and people who keep you informed along the way.
+            <span className="eyebrow">Who we are</span>
+            <h2 className="mt-3 text-[30px] leading-tight font-extrabold md:text-[36px]">Simple shipping, clearly tracked.</h2>
+            <p className="mt-4 text-[16px] leading-7">
+              Sending something should not leave you guessing. Every {brand.name} shipment gets a tracking number, a shipping
+              method and an estimated delivery date, and every step of its journey is recorded.
             </p>
-            <p className="mb-6 text-[15px] leading-7 text-[#4b5563]">
-              The Jordans brings air, ocean, and road freight together with shipment tracking and pickup
-              coordination, so you have one place to turn from booking through delivery.
+            <p className="mt-4 text-[16px] leading-7">
+              Whether it is a single envelope or a pallet of goods, you can look it up at any time on {brand.domain}.
             </p>
-            <Link to="/contact" className="inline-flex rounded-[3px] bg-navy px-6 py-3 font-bold text-white transition-colors hover:bg-navy-dark">
-              Talk to our team
+            <Link to="/contact" className="mt-7 inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 font-semibold text-white transition-colors hover:bg-navy-dark">
+              Get in touch <Icon name="arrow" size={18} />
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="bg-paper px-5 py-14 md:px-10 md:py-16">
-        <div className="mx-auto max-w-[1175px]">
-          <div className="mb-8 max-w-[620px]">
-            <p className="mb-2 text-[11px] font-bold tracking-[2px] text-blue">WHAT YOU CAN EXPECT</p>
-            <h2 className="mb-3 text-[30px] leading-9 font-bold text-navy">A clearer way to move freight.</h2>
-            <p className="text-[15px] leading-7 text-muted">
-              We focus on the details that make shipping easier to plan and simpler to follow.
-            </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
+      <section className="bg-paper px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-[1200px]">
+          <span className="eyebrow">What you can expect</span>
+          <h2 className="mt-3 max-w-[640px] text-[30px] leading-tight font-extrabold md:text-[36px]">The details that make shipping easier.</h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
             {[
-              ['One point of contact', 'Get support with your shipment from the first request through its journey.'],
-              ['Updates you can follow', 'Use shipment tracking to check progress and stay informed along the way.'],
-              ['Options for your cargo', 'Choose air, ocean, or road freight to suit the shipment and its destination.'],
-            ].map(([title, text], i) => (
-              <article key={title} className="border-t-[3px] border-red bg-white p-6">
-                <span className="mb-4 flex size-9 items-center justify-center rounded-full bg-[#eaf2f8] text-sm font-bold text-navy">
-                  0{i + 1}
-                </span>
-                <h3 className="mb-2 text-lg font-bold text-navy">{title}</h3>
-                <p className="text-[14px] leading-6 text-muted">{text}</p>
-              </article>
+              { icon: 'clock' as const, title: 'Updates you can follow', text: 'Status, current location and full history on one tracking page.' },
+              { icon: 'calendar' as const, title: 'Clear delivery dates', text: 'An estimated delivery date for every shipment, kept up to date.' },
+              { icon: 'mail' as const, title: 'One place for help', text: `A single support address, ${brand.email}, for every question.` },
+            ].map((c) => (
+              <div key={c.title} className="rounded-2xl bg-white p-7 ring-1 ring-line">
+                <div className="grid size-12 place-items-center rounded-xl bg-alert text-blue"><Icon name={c.icon} size={24} /></div>
+                <h3 className="mt-5 text-[19px] font-bold">{c.title}</h3>
+                <p className="mt-2 text-[15px] leading-7">{c.text}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
-      <TrustBar />
     </>
   )
 }
 
 export function Services() {
   useTitle('Services')
-  const services = [
-    {
-      title: 'Air freight',
-      text: 'For shipments where speed matters, coordinate air cargo and follow its progress with shipment tracking.',
-      image: '/img/img-cargo-hero.jpg',
-      alt: 'Air cargo prepared for shipment',
-    },
-    {
-      title: 'Ocean freight',
-      text: 'Move cargo across international trade lanes with ocean shipping arranged around your shipment.',
-      image: '/img/img-svc-ocean.jpg',
-      alt: 'Container ship at sea',
-    },
-    {
-      title: 'Road freight',
-      text: 'Arrange ground transportation for freight moving between pickup, distribution, and delivery points.',
-      image: '/img/img-about-freight.jpg',
-      alt: 'Freight containers at a logistics facility',
-    },
-    {
-      title: 'Warehousing',
-      text: 'Coordinate storage and cargo handling as part of your broader freight journey.',
-      image: '/img/img-svc-warehouse.jpg',
-      alt: 'Warehouse storage and freight handling',
-    },
-  ]
-
   return (
     <>
-      <PageBanner image="/img/img-svc-ocean.jpg" title="Our Services">
-        Choose the freight and logistics support you need, with shipment tracking and pickup coordination.
-      </PageBanner>
-      <section className="bg-white px-5 py-14 md:px-10 md:py-16">
-        <div className="mx-auto max-w-[1175px]">
-          <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-[620px]">
-              <p className="mb-2 text-[11px] font-bold tracking-[2px] text-blue">FREIGHT &amp; LOGISTICS</p>
-              <h2 className="mb-3 text-[30px] leading-9 font-bold text-navy">Services for every leg of the journey.</h2>
-              <p className="text-[15px] leading-7 text-muted">
-                Explore the options below, then talk with our team about what fits your shipment.
-              </p>
+      <PageHeader eyebrow="Services" title="Shipping options for every kind of delivery.">
+        Parcels, documents and freight by road, air and sea, each with full tracking.
+      </PageHeader>
+
+      <section className="bg-white px-5 py-20 md:px-8 md:py-24">
+        <div className="mx-auto grid max-w-[1200px] gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {services.map((s) => (
+            <div key={s.title} className="rounded-2xl border border-line p-7">
+              <div className="grid size-12 place-items-center rounded-xl bg-alert text-blue"><Icon name={s.icon} size={24} /></div>
+              <h3 className="mt-5 text-[19px] font-bold">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-7">{s.text}</p>
             </div>
-            <Link to="/track" className="inline-flex w-fit shrink-0 rounded-[3px] border border-navy px-5 py-2.5 font-bold text-navy transition-colors hover:bg-navy hover:text-white">
-              Track a shipment
-            </Link>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            {services.map((service) => (
-              <article key={service.title} className="overflow-hidden rounded border border-line bg-white">
-                <img src={service.image} alt={service.alt} loading="lazy" className="block aspect-[16/8] w-full object-cover" />
-                <div className="p-5 md:p-6">
-                  <h3 className="mb-2 text-xl font-bold text-navy">{service.title}</h3>
-                  <p className="mb-5 text-[14px] leading-6 text-muted">{service.text}</p>
-                  <Link to="/contact" className="text-sm font-bold text-blue hover:underline">
-                    Ask about {service.title.toLowerCase()} <span aria-hidden="true">&rarr;</span>
-                  </Link>
-                </div>
-              </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-paper px-5 py-20 md:px-8">
+        <div className="mx-auto max-w-[1200px]">
+          <span className="eyebrow">Shipping methods</span>
+          <h2 className="mt-3 text-[30px] leading-tight font-extrabold md:text-[36px]">Standard, Express or Priority.</h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {shippingMethods.map((m) => (
+              <div key={m.name} className="rounded-2xl bg-white p-7 ring-1 ring-line">
+                <h3 className="text-[20px] font-extrabold">{m.name}</h3>
+                <p className="mt-2 text-[15px] leading-7">{m.text}</p>
+              </div>
             ))}
           </div>
-        </div>
-      </section>
-      <section className="bg-paper px-5 py-12 md:px-10">
-        <div className="mx-auto flex max-w-[1175px] flex-col gap-5 rounded bg-navy px-6 py-7 text-white md:flex-row md:items-center md:justify-between md:px-9">
-          <div>
-            <h2 className="mb-1 text-xl font-bold">Need help choosing a service?</h2>
-            <p className="text-[14px] text-white/75">Tell us about your shipment and we’ll help with the next step.</p>
-          </div>
-          <Link to="/contact" className="inline-flex w-fit shrink-0 rounded-[3px] border border-white px-5 py-2.5 font-bold text-white transition-colors hover:bg-white hover:text-navy">
-            Request a quote
+          <Link to="/contact" className="mt-10 inline-flex items-center gap-2 rounded-full bg-blue px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-dark">
+            Ask about a shipment <Icon name="arrow" size={18} />
           </Link>
         </div>
-      </section>
-    </>
-  )
-}
-
-export function SignIn() {
-  useTitle('Register / Sign In')
-  return (
-    <>
-      <PageBanner image="/img/hero-warehouse.jpg" title="Register / Sign In" />
-      <section className="bg-paper px-5 py-16 text-center">
-        <p className="mx-auto mb-6 max-w-[520px] text-base leading-[22px] text-muted">
-          Customer accounts are set up by our support team. Get in touch and we will create your account.
-        </p>
-        <Link to="/contact" className="inline-block min-w-[275px] rounded-[3px] bg-navy px-5 py-2.5 text-white hover:bg-navy-dark">
-          Contact Support
-        </Link>
       </section>
     </>
   )
@@ -173,12 +106,11 @@ export function SignIn() {
 export function NotFound() {
   useTitle('Page not found')
   return (
-    <section className="bg-paper px-5 py-24 text-center">
-      <h1 className="mb-3 text-[32px] leading-9 font-bold text-black">Page not found</h1>
-      <p className="mb-6 text-base text-muted">The page you are looking for does not exist.</p>
-      <Link to="/" className="inline-block rounded-[3px] bg-navy px-6 py-2.5 text-white hover:bg-navy-dark">
-        Back to Home
-      </Link>
+    <section className="bg-paper px-5 py-28 text-center">
+      <div className="font-display text-[80px] leading-none font-extrabold text-blue">404</div>
+      <h1 className="mt-4 text-[30px] font-extrabold">Page not found</h1>
+      <p className="mt-3 text-[16px]">The page you are looking for does not exist.</p>
+      <Link to="/" className="mt-8 inline-flex rounded-full bg-navy px-6 py-3 font-semibold text-white hover:bg-navy-dark">Back to home</Link>
     </section>
   )
 }

@@ -35,22 +35,20 @@ export const STATUS_STYLE: Record<Status, string> = {
   Pending: 'bg-slate-100 text-slate-700 ring-slate-300',
   Processing: 'bg-sky-50 text-sky-700 ring-sky-200',
   'Picked Up': 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  'In Transit': 'bg-blue-50 text-[#005EA2] ring-blue-200',
+  'In Transit': 'bg-blue-50 text-blue-700 ring-blue-200',
   'Customs Clearance': 'bg-violet-50 text-violet-700 ring-violet-200',
   'Out for Delivery': 'bg-cyan-50 text-cyan-800 ring-cyan-200',
   Delivered: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   'On Hold': 'bg-amber-50 text-amber-800 ring-amber-200',
   Delayed: 'bg-orange-50 text-orange-700 ring-orange-200',
   Returned: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200',
-  Cancelled: 'bg-red-50 text-[#E42313] ring-red-200',
+  Cancelled: 'bg-red-50 text-red-700 ring-red-200',
 }
 
-export const SERVICE_LEVELS = ['Standard', 'Express', 'Priority', 'Economy', 'Same Day'] as const
-export const PAYMENT_STATUSES = ['Unpaid', 'Pending', 'Paid', 'Refunded'] as const
-export const PAYMENT_METHODS = ['', 'Bank Transfer', 'Card', 'Cash', 'PayPal', 'Wire', 'Other'] as const
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NGN', 'GHS', 'XAF', 'ZAR', 'AED'] as const
+/** Shipping method. */
+export const SERVICE_LEVELS = ['Standard', 'Express', 'Priority'] as const
 
-export const DEFAULT_TYPES = ['Air Freight', 'Ocean Freight', 'Road Freight', 'Rail Freight', 'Express Parcel', 'Warehousing']
+export const DEFAULT_TYPES = ['Parcel', 'Document', 'Air Freight', 'Ocean Freight', 'Road Freight', 'Pallet']
 
 export interface Party {
   name: string
@@ -65,31 +63,29 @@ export const emptyParty = (): Party => ({ name: '', email: '', phone: '', addres
 export interface ShipmentInput {
   tracking_number: string // '' = generate automatically
   status: Status
+  // package details
   shipment_type: string
-  service_level: string
+  service_level: string // shipping method
+  quantity: number // number of parcels
+  weight_kg: number | null
+  // route
+  origin_country: string
+  origin_city: string
+  destination_country: string
+  destination_city: string
+  /** "City, Country" — filled in from the fields above when saving. */
   origin: string
   destination: string
   current_location: string
   progress: number
+  // people (sender uses name + address; recipient uses all four)
   sender: Party
   receiver: Party
-  description: string
-  quantity: number
-  weight_kg: number | null
-  length_cm: number | null
-  width_cm: number | null
-  height_cm: number | null
-  declared_value: number | null
-  shipping_cost: number | null
-  currency: string
-  payment_status: string
-  payment_method: string
-  carrier: string
-  vehicle_ref: string
-  pickup_date: string
-  departure_date: string
+  // dates
+  pickup_date: string // shipment date
   estimated_delivery: string
-  delivered_date: string
+  delivered_date: string // set automatically when the status becomes Delivered
+  // notes
   public_note: string
   internal_note: string
 }
@@ -117,24 +113,27 @@ export interface ShipmentType {
   count?: number
 }
 
-/** What a visitor sees on /track — no emails, phones, costs or internal notes. */
+/** What a visitor sees on /track. No sender contact details or internal notes. */
 export interface PublicShipment {
   tracking_number: string
   status: Status
   shipment_type: string
   service_level: string
-  origin: string
-  destination: string
+  quantity: number
+  weight_kg: number | null
+  origin_country: string
+  origin_city: string
+  destination_country: string
+  destination_city: string
   current_location: string
   progress: number
   sender_name: string
+  sender_address: string
   receiver_name: string
-  description: string
-  quantity: number
-  weight_kg: number | null
-  dimensions: string
+  receiver_address: string
+  receiver_phone: string
+  receiver_email: string
   pickup_date: string
-  departure_date: string
   estimated_delivery: string
   delivered_date: string
   public_note: string
@@ -147,69 +146,32 @@ export const emptyShipment = (): ShipmentInput => ({
   status: 'Pending',
   shipment_type: DEFAULT_TYPES[0],
   service_level: 'Standard',
+  quantity: 1,
+  weight_kg: null,
+  origin_country: '',
+  origin_city: '',
+  destination_country: '',
+  destination_city: '',
   origin: '',
   destination: '',
   current_location: '',
   progress: 0,
   sender: emptyParty(),
   receiver: emptyParty(),
-  description: '',
-  quantity: 1,
-  weight_kg: null,
-  length_cm: null,
-  width_cm: null,
-  height_cm: null,
-  declared_value: null,
-  shipping_cost: null,
-  currency: 'USD',
-  payment_status: 'Unpaid',
-  payment_method: '',
-  carrier: '',
-  vehicle_ref: '',
-  pickup_date: '',
-  departure_date: '',
+  pickup_date: new Date().toISOString().slice(0, 10),
   estimated_delivery: '',
   delivered_date: '',
   public_note: '',
   internal_note: '',
 })
 
-export function dimensionsText(s: Pick<ShipmentInput, 'length_cm' | 'width_cm' | 'height_cm'>): string {
-  const parts = [s.length_cm, s.width_cm, s.height_cm]
-  return parts.every((p) => p != null && p > 0) ? `${parts.join(' × ')} cm` : ''
-}
+export const place = (city: string, country: string) => [city.trim(), country.trim()].filter(Boolean).join(', ')
 
-export function toPublic(s: Shipment, events: ShipmentEvent[]): PublicShipment {
-  return {
-    tracking_number: s.tracking_number,
-    status: s.status,
-    shipment_type: s.shipment_type,
-    service_level: s.service_level,
-    origin: s.origin,
-    destination: s.destination,
-    current_location: s.current_location,
-    progress: s.progress,
-    sender_name: s.sender.name,
-    receiver_name: s.receiver.name,
-    description: s.description,
-    quantity: s.quantity,
-    weight_kg: s.weight_kg,
-    dimensions: dimensionsText(s),
-    pickup_date: s.pickup_date,
-    departure_date: s.departure_date,
-    estimated_delivery: s.estimated_delivery,
-    delivered_date: s.delivered_date,
-    public_note: s.public_note,
-    updated_at: s.updated_at,
-    events: [...events].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, status, location, note }) => ({ date, status, location, note })),
-  }
-}
-
-/** TJ-<year>-<7 random letters/digits>, same format as the other Jordans site. */
+/** EP-<year>-<7 random letters/digits>. */
 export function newTrackingNumber(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const rand = crypto.getRandomValues(new Uint32Array(7))
-  return `TJ-${new Date().getFullYear()}-${Array.from(rand, (n) => chars[n % chars.length]).join('')}`
+  return `EP-${new Date().getFullYear()}-${Array.from(rand, (n) => chars[n % chars.length]).join('')}`
 }
 
 export const normalizeTracking = (s: string) => s.toUpperCase().replace(/\s+/g, '')

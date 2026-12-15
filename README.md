@@ -1,11 +1,15 @@
-# The Jordans — React + TypeScript + Tailwind
+# EuroPostal (europostal.org) — React + TypeScript + Tailwind
 
-Rebuild of the saved home page in `../demo2.atlascargotransit.com`, using the same layout, copy and images,
-plus an **admin dashboard** for managing shipments and a public **Track** page that shows them.
+Public site for EuroPostal with shipment tracking, plus an **admin dashboard** for managing shipments and a public **Track** page that shows them.
+
+- **Frontend:** React + TypeScript + Tailwind (Vite), in `src/`.
+- **Backend:** Node.js + Express, in `server/` (runs on Vercel through `api/index.js`).
+- **Database:** PostgreSQL via `DATABASE_URL`. Locally, without it, a built-in PostgreSQL (PGlite) keeps data in `.data/`.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5320        (admin: http://localhost:5320/admin)
+npm run admin:create -- you@example.com "your password"   # first admin account (saved in the database)
+npm run dev      # site http://localhost:5320, admin http://localhost:5320/admin, API on :4320
 npm run build    # production files in dist/
 ```
 
@@ -14,11 +18,12 @@ npm run build    # production files in dist/
 - **Overview** — counts by status, recently updated shipments, overdue deliveries, quick find by tracking number.
 - **Shipments** — search, filter by status or type, sort, pagination, change status straight from the list,
   select several and delete, export to CSV.
-- **New / Edit shipment** — tracking number (blank = generated, format `TJ-2026-XXXXXXX`), shipment type,
-  service level, status, progress %, origin, destination, current location, carrier, vehicle/vessel,
-  sender and receiver (name, email, phone, address), package (description, pieces, weight, L×W×H, declared value),
-  payment (cost, currency, status, method), pickup / departure / estimated / delivered dates,
-  a message shown to the customer and an internal note.
+- **New / Edit shipment** — three sections:
+  1. *Shipment information*: tracking number (blank = generated, format `EP-2026-XXXXXXX`), status, shipment date,
+     estimated delivery date, origin country and city, destination country and city, current location, progress %.
+  2. *Package details*: shipment type, weight, number of parcels, shipping method (Standard, Express or Priority).
+  3. *Sender and recipient*: sender's name and address, recipient's name, delivery address, phone and email.
+  Plus a message shown to the customer and an internal note.
 - **Shipment page** — every detail, progress bar, tracking history (add, edit, delete updates), copy the customer
   tracking link, view it as the customer sees it, print, edit, delete.
 - **Shipment types** — add, rename (renames it on every shipment) and delete (blocked while shipments use it).
@@ -26,45 +31,45 @@ npm run build    # production files in dist/
 Changing the status adds a history entry. Posting the newest tracking update also moves the shipment to that
 status and location and sets its progress.
 
-### Demo mode vs live database
+### Admin login (stored in the database)
 
-Without database keys the dashboard runs in **demo mode**: any email/password signs in and data is saved only in
-that browser. A yellow banner says so. To go live:
+- `admins`: each admin's email and an scrypt hash of the password (never the password itself).
+- `admin_sessions`: one row per signed-in browser, holding only a SHA-256 hash of the HttpOnly cookie token.
+  Sessions last 7 days. Signing out deletes the row, and changing the password signs out the admin's other browsers.
+- `login_attempts`: 5 wrong passwords from one IP within 15 minutes locks logins from it for 15 minutes.
+- **Admins & Password** page: change your password, add or remove admins.
+- Command line: `npm run admin:create -- <email> <password>` and `npm run admin:password -- <email> <new password>`.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run `supabase/migrations/20261111000000_shipments.sql`.
-3. In **Authentication → Users**, add the admin user (email + password).
-4. In **SQL Editor**, run `supabase/make_admin.sql` with that email filled in.
-5. Copy `.env.example` to `.env.local` and fill in the Project URL and anon/publishable key
-   (Project Settings → API). On Vercel, add the same two variables in the project settings.
-6. Rebuild / redeploy.
+## Deploying on Vercel
 
-Security: only users listed in `public.admins` can read or change shipments (row-level security).
-Visitors can only call `track_shipment(code)`, which returns one shipment without emails, phone numbers,
-addresses, costs or internal notes.
+1. Import the GitHub repo in Vercel (framework: Vite; `vercel.json` is already set up).
+2. **Storage → Create → Neon (Postgres)** and connect it to the project. This adds `DATABASE_URL`.
+3. **Settings → Environment Variables:** add `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The first admin is created
+   from them the first time someone signs in while the admins table is empty. After that the password is
+   checked against the database only, so change it from the dashboard and you can delete `ADMIN_PASSWORD`.
+4. Redeploy, then add the domain `europostal.org` under **Settings → Domains**.
+5. Admin dashboard: `https://europostal.org/admin`.
+
+Visitors can only use `GET /api/track/<code>`, which returns one shipment by its tracking number. It includes the
+sender's name and address and the recipient's name, address and contact details (shown on the Track page), but never
+the internal note. Every `/api/admin/*` route needs a signed-in admin.
 
 ## Where things live
 
 | What | File |
 | --- | --- |
-| All public-site text, links, contact details, reviews, FAQs | `src/data/site.ts` |
+| All public-site text, links, the support email, FAQs | `src/data/site.ts` |
 | Shipment fields, statuses, default progress per status | `src/lib/types.ts` |
-| Data layer (Supabase or demo) | `src/lib/store/` |
+| API client used by the pages | `src/lib/store/` |
+| Node.js API, login, database schema | `server/` |
 | Admin dashboard | `src/admin/` |
-| Database schema, security rules, triggers | `supabase/migrations/` |
 | Brand colours, font, animations | `src/index.css` (`@theme` block) |
-| Header, footer, Track & Help widget | `src/components/` |
-| Home page sections / pages | `src/sections/`, `src/pages/` |
-| Images (copied from the original) | `public/img/` |
-
-## Hosting
-
-Any page address must be served `index.html` so routes like `/track` and `/admin` work on refresh.
-`vercel.json` does this on Vercel and `public/.htaccess` (copied into `dist/`) does it on Apache/cPanel.
+| Header, footer, logo, icons, track form | `src/components/` |
+| Pages | `src/pages/` |
+| Images and logo | `public/img/`, `public/favicon.svg` |
 
 ## Other notes
 
+- The only contact shown on the site is the email in `brand.email` (`src/data/site.ts`). There is no live chat,
+  WhatsApp or phone number.
 - The contact form opens the visitor's email app (mailto). No server needed.
-- Live chat uses the Smartsupp key from the original site (`brand.smartsuppKey` in `src/data/site.ts`).
-- Only the home page was saved from the original, so About / Services / Contact / Track / Sign In are built from
-  the home page's own pieces in the same style.

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { brand } from '../../data/site'
 import { errorMessage, store } from '../../lib/store'
-import { STATUSES, dimensionsText, type EventInput, type Party, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
-import { Button, Card, ErrorBox, Field, Input, ProgressBar, Select, Spinner, StatusBadge, fmtDate, fmtDateTime, fmtMoney, fromLocalInput, toLocalInput, useUI } from '../ui'
+import { STATUSES, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
+import { Button, Card, ErrorBox, Field, Input, ProgressBar, Select, Spinner, StatusBadge, fmtDate, fmtDateTime, fromLocalInput, toLocalInput, useUI } from '../ui'
 
 function Info({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 text-[14px]">
+    <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-2 text-[14px]">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted">{k}</dt>
@@ -17,13 +17,6 @@ function Info({ rows }: { rows: [string, ReactNode][] }) {
     </dl>
   )
 }
-
-const partyRows = (p: Party): [string, ReactNode][] => [
-  ['Name', p.name],
-  ['Email', p.email && <a key="e" href={`mailto:${p.email}`} className="text-blue hover:underline">{p.email}</a>],
-  ['Phone', p.phone && <a key="p" href={`tel:${p.phone}`} className="text-blue hover:underline">{p.phone}</a>],
-  ['Address', p.address],
-]
 
 const blankEvent = (s: Shipment): EventInput => ({ date: new Date().toISOString(), status: s.status, location: s.current_location, note: '' })
 
@@ -139,7 +132,7 @@ export default function ShipmentDetail() {
   return (
     <div className="space-y-5">
       {/* Print-only letterhead */}
-      <div className="hidden items-center justify-between border-b-[3px] border-red pb-3 print:flex">
+      <div className="hidden items-center justify-between border-b-[3px] border-accent pb-3 print:flex">
         <img src={brand.logo} alt={brand.name} className="h-12" />
         <div className="text-right text-[12px]">{brand.name} · {brand.email}<br />Printed {new Date().toLocaleString()}</div>
       </div>
@@ -171,26 +164,37 @@ export default function ShipmentDetail() {
         <div className="mt-3"><ProgressBar value={s.progress} /></div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3 print:grid-cols-2">
-        <Card title="Sender"><Info rows={partyRows(s.sender)} /></Card>
-        <Card title="Receiver"><Info rows={partyRows(s.receiver)} /></Card>
-        <Card title="Package">
+      <div className="grid gap-5 lg:grid-cols-3 print:grid-cols-3">
+        <Card title="Shipment information">
           <Info rows={[
-            ['Description', s.description],
-            ['Quantity', s.quantity],
-            ['Weight', s.weight_kg != null ? `${s.weight_kg} kg` : ''],
-            ['Dimensions', dimensionsText(s)],
-            ['Declared value', s.declared_value != null ? fmtMoney(s.declared_value, s.currency) : ''],
+            ['Tracking number', s.tracking_number],
+            ['Status', s.status],
+            ['Shipment date', fmtDate(s.pickup_date)],
+            ['Estimated delivery', fmtDate(s.estimated_delivery)],
+            ...(s.delivered_date ? [['Delivered', fmtDate(s.delivered_date)] as [string, ReactNode]] : []),
+            ['Origin', place(s.origin_city, s.origin_country) || s.origin],
+            ['Destination', place(s.destination_city, s.destination_country) || s.destination],
+            ['Current location', s.current_location],
+            ['Last update', fmtDateTime(events[0]?.date && events[0].date > s.updated_at ? events[0].date : s.updated_at)],
           ]} />
         </Card>
-        <Card title="Transport">
-          <Info rows={[['Carrier', s.carrier], ['Vehicle / vessel', s.vehicle_ref], ['Origin', s.origin], ['Destination', s.destination]]} />
+        <Card title="Package details">
+          <Info rows={[
+            ['Shipment type', s.shipment_type],
+            ['Weight', s.weight_kg != null ? `${s.weight_kg} kg` : ''],
+            ['Parcels', s.quantity],
+            ['Shipping method', s.service_level],
+          ]} />
         </Card>
-        <Card title="Dates">
-          <Info rows={[['Pickup', fmtDate(s.pickup_date)], ['Departure', fmtDate(s.departure_date)], ['Estimated delivery', fmtDate(s.estimated_delivery)], ['Delivered', fmtDate(s.delivered_date)]]} />
-        </Card>
-        <Card title="Payment">
-          <Info rows={[['Shipping cost', fmtMoney(s.shipping_cost, s.currency)], ['Status', s.payment_status], ['Method', s.payment_method]]} />
+        <Card title="Sender and recipient">
+          <Info rows={[
+            ['Sender', s.sender.name],
+            ['Sender address', s.sender.address],
+            ['Recipient', s.receiver.name],
+            ['Delivery address', s.receiver.address],
+            ['Recipient phone', s.receiver.phone && <a key="p" href={`tel:${s.receiver.phone}`} className="text-blue hover:underline">{s.receiver.phone}</a>],
+            ['Recipient email', s.receiver.email && <a key="e" href={`mailto:${s.receiver.email}`} className="text-blue hover:underline">{s.receiver.email}</a>],
+          ]} />
         </Card>
       </div>
 

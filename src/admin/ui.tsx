@@ -4,7 +4,7 @@ import { STATUS_STYLE, type Status } from '../lib/types'
 /* ── Buttons ───────────────────────────────────────────────────────── */
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 const variants: Record<Variant, string> = {
-  primary: 'bg-navy text-white hover:bg-navy-dark border-navy',
+  primary: 'bg-blue text-white hover:bg-blue-dark border-blue',
   secondary: 'bg-white text-navy border-line hover:bg-paper',
   danger: 'bg-white text-red border-red/40 hover:bg-red hover:text-white',
   ghost: 'border-transparent text-navy hover:bg-paper',
@@ -15,19 +15,19 @@ export function Button({ variant = 'primary', className = '', ...p }: ComponentP
     <button
       type="button"
       {...p}
-      className={`inline-flex items-center justify-center gap-2 rounded-[3px] border px-4 py-2 text-[14px] font-bold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-[14px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
     />
   )
 }
 
 /* ── Form fields ───────────────────────────────────────────────────── */
 export const inputCls =
-  'w-full rounded-[3px] border border-[#c4c4c4] bg-white px-3 py-2 text-[14px] text-[#222] outline-none transition-colors placeholder:text-[#999] focus:border-navy focus:ring-2 focus:ring-navy/15 disabled:bg-paper'
+  'w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2 text-[14px] text-[#222] outline-none transition-colors placeholder:text-[#999] focus:border-blue focus:ring-4 focus:ring-blue/10 disabled:bg-paper'
 
 export function Field({ label, hint, className = '', children }: { label: string; hint?: string; className?: string; children: ReactNode }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-[12px] font-bold tracking-[0.3px] text-navy uppercase">{label}</span>
+      <span className="mb-1.5 block text-[12.5px] font-semibold text-ink">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-[12px] text-muted">{hint}</span>}
     </label>
@@ -51,7 +51,7 @@ export function Select({ options, emptyLabel = '—', ...p }: SelectHTMLAttribut
 /* ── Cards & badges ────────────────────────────────────────────────── */
 export function Card({ title, actions, children, className = '' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded border border-line bg-white ${className}`}>
+    <section className={`rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="text-[15px] font-bold text-navy">{title}</h2>
@@ -69,7 +69,7 @@ export function StatusBadge({ status }: { status: Status }) {
 
 export function ProgressBar({ value }: { value: number }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-[#e3e8ef]" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-blue transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   )
@@ -85,7 +85,7 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
 }
 
 export function ErrorBox({ children }: { children: ReactNode }) {
-  return <div className="rounded border-l-4 border-red bg-red-50 px-4 py-3 text-[14px] text-[#8a1c12]" role="alert">{children}</div>
+  return <div className="rounded-lg border-l-4 border-red bg-red-50 px-4 py-3 text-[14px] text-[#8a1c12]" role="alert">{children}</div>
 }
 
 /* ── Dates ─────────────────────────────────────────────────────────── */

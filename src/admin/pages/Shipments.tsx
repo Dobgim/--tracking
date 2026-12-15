@@ -10,12 +10,13 @@ type SortKey = 'updated_at' | 'created_at' | 'estimated_delivery' | 'tracking_nu
 function toCsv(rows: Shipment[]): string {
   const cols: [string, (s: Shipment) => unknown][] = [
     ['Tracking', (s) => s.tracking_number], ['Status', (s) => s.status], ['Type', (s) => s.shipment_type], ['Service', (s) => s.service_level],
-    ['Origin', (s) => s.origin], ['Destination', (s) => s.destination], ['Current location', (s) => s.current_location], ['Progress %', (s) => s.progress],
-    ['Sender', (s) => s.sender.name], ['Sender email', (s) => s.sender.email], ['Sender phone', (s) => s.sender.phone],
-    ['Receiver', (s) => s.receiver.name], ['Receiver email', (s) => s.receiver.email], ['Receiver phone', (s) => s.receiver.phone], ['Receiver address', (s) => s.receiver.address],
-    ['Description', (s) => s.description], ['Qty', (s) => s.quantity], ['Weight kg', (s) => s.weight_kg],
-    ['Cost', (s) => s.shipping_cost], ['Currency', (s) => s.currency], ['Payment', (s) => s.payment_status],
-    ['Pickup', (s) => s.pickup_date], ['ETA', (s) => s.estimated_delivery], ['Delivered', (s) => s.delivered_date], ['Created', (s) => s.created_at],
+    ['Origin country', (s) => s.origin_country], ['Origin city', (s) => s.origin_city],
+    ['Destination country', (s) => s.destination_country], ['Destination city', (s) => s.destination_city],
+    ['Current location', (s) => s.current_location], ['Progress %', (s) => s.progress],
+    ['Sender', (s) => s.sender.name], ['Sender address', (s) => s.sender.address],
+    ['Recipient', (s) => s.receiver.name], ['Recipient address', (s) => s.receiver.address], ['Recipient phone', (s) => s.receiver.phone], ['Recipient email', (s) => s.receiver.email],
+    ['Parcels', (s) => s.quantity], ['Weight kg', (s) => s.weight_kg],
+    ['Shipment date', (s) => s.pickup_date], ['ETA', (s) => s.estimated_delivery], ['Delivered', (s) => s.delivered_date], ['Created', (s) => s.created_at],
   ]
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
   return [cols.map((c) => esc(c[0])).join(','), ...rows.map((r) => cols.map((c) => esc(c[1](r))).join(','))].join('\r\n')
@@ -68,7 +69,7 @@ export default function Shipments() {
       .filter(
         (r) =>
           !needle ||
-          [r.tracking_number, r.origin, r.destination, r.current_location, r.sender.name, r.receiver.name, r.sender.email, r.receiver.email, r.description]
+          [r.tracking_number, r.origin, r.destination, r.current_location, r.sender.name, r.receiver.name, r.receiver.email, r.receiver.phone]
             .join(' ')
             .toLowerCase()
             .includes(needle),

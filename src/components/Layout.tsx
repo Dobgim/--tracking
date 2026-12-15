@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Footer from './Footer'
 import Header from './Header'
-import HelpWidget from './HelpWidget'
 
 /** Scrolls to the top on page change, or to #hash targets like /#faq. */
 function ScrollManager() {
@@ -26,7 +25,6 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
-      <HelpWidget />
     </>
   )
 }

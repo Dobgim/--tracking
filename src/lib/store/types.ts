@@ -1,17 +1,29 @@
 import type { EventInput, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
 
 export interface AdminUser {
+  id: string
   email: string
 }
 
-/** Everything the admin dashboard and Track page need from storage. */
-export interface Store {
-  mode: 'supabase' | 'demo'
+export interface AdminAccount {
+  id: string
+  email: string
+  created_at: string
+  last_login_at: string | null
+}
 
-  // auth
+/** Everything the admin dashboard and Track page need from the Node.js API. */
+export interface Store {
+  // auth (sessions are kept in the database; the browser only holds an HttpOnly cookie)
   currentUser(): Promise<AdminUser | null>
   signIn(email: string, password: string): Promise<AdminUser>
   signOut(): Promise<void>
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
+
+  // admin accounts
+  listAdmins(): Promise<AdminAccount[]>
+  addAdmin(email: string, password: string): Promise<void>
+  removeAdmin(id: string): Promise<void>
 
   // shipments
   listShipments(): Promise<Shipment[]>
@@ -39,4 +51,10 @@ export interface Store {
   track(trackingNumber: string): Promise<PublicShipment | null>
 }
 
-export class StoreError extends Error {}
+export class StoreError extends Error {
+  status: number
+  constructor(message: string, status = 0) {
+    super(message)
+    this.status = status
+  }
+}

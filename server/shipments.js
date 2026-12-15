@@ -1,0 +1,255 @@
+// Shipments, tracking history and shipment types.
+
+import { randomInt } from 'node:crypto'
+import { query } from './db.js'
+
+export class ValidationError extends Error {
+  constructor(message, status = 400) {
+    super(message)
+    this.status = status
+  }
+}
+
+export const STATUSES = ['Pending', 'Processing', 'Picked Up', 'In Transit', 'Customs Clearance', 'Out for Delivery', 'Delivered', 'On Hold', 'Delayed', 'Returned', 'Cancelled']
+const SERVICE_LEVELS = ['Standard', 'Express', 'Priority']
+// Default progress for a status (null = keep the current value). Mirrors STATUS_PROGRESS in src/lib/types.ts.
+const STATUS_PROGRESS = { Pending: 0, Processing: 10, 'Picked Up': 25, 'In Transit': 50, 'Customs Clearance': 65, 'Out for Delivery': 85, Delivered: 100 }
+
+const str = (v, max = 500) => String(v ?? '').trim().slice(0, max)
+const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : '')
+const place = (city, country) => [city, country].filter(Boolean).join(', ')
+const party = (p = {}) => ({ name: str(p.name, 200), email: str(p.email, 200), phone: str(p.phone, 60), address: str(p.address, 500) })
+export const normalizeTracking = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '')
+
+function newTrackingNumber() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let s = ''
+  for (let i = 0; i < 7; i++) s += chars[randomInt(chars.length)]
+  return `EP-${new Date().getFullYear()}-${s}`
+}
+
+/** Cleans and checks what the admin form sent. */
+function clean(input = {}) {
+  const status = STATUSES.includes(input.status) ? input.status : 'Pending'
+  const weight = input.weight_kg === null || input.weight_kg === '' || input.weight_kg === undefined ? null : Number(input.weight_kg)
+  const s = {
+    tracking_number: normalizeTracking(input.tracking_number),
+    status,
+    shipment_type: str(input.shipment_type, 60),
+    service_level: SERVICE_LEVELS.includes(input.service_level) ? input.service_level : 'Standard',
+    quantity: Math.max(1, Math.floor(Number(input.quantity) || 1)),
+    weight_kg: weight != null && Number.isFinite(weight) && weight >= 0 ? weight : null,
+    origin_country: str(input.origin_country, 90),
+    origin_city: str(input.origin_city, 90),
+    destination_country: str(input.destination_country, 90),
+    destination_city: str(input.destination_city, 90),
+    current_location: str(input.current_location, 200),
+    progress: Math.min(100, Math.max(0, Math.round(Number(input.progress) || 0))),
+    sender: party(input.sender),
+    receiver: party(input.receiver),
+    pickup_date: date(input.pickup_date),
+    estimated_delivery: date(input.estimated_delivery),
+    delivered_date: date(input.delivered_date),
+    public_note: str(input.public_note, 2000),
+    internal_note: str(input.internal_note, 4000),
+  }
+  s.origin = place(s.origin_city, s.origin_country)
+  s.destination = place(s.destination_city, s.destination_country)
+  if (!s.origin_country || !s.origin_city) throw new ValidationError('Enter the origin country and city.')
+  if (!s.destination_country || !s.destination_city) throw new ValidationError('Enter the destination country and city.')
+  if (!s.shipment_type) throw new ValidationError('Choose a shipment type.')
+  if (s.tracking_number && !/^[A-Z0-9-]{4,40}$/.test(s.tracking_number)) throw new ValidationError('Tracking number must be 4–40 letters, digits or dashes.')
+  return s
+}
+
+const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'public_note', 'internal_note']
+
+const iso = (v) => (v instanceof Date ? v.toISOString() : v)
+const fromRow = (r) => r && { ...r, weight_kg: r.weight_kg == null ? null : Number(r.weight_kg), created_at: iso(r.created_at), updated_at: iso(r.updated_at) }
+const eventRow = (e) => ({ ...e, date: iso(e.date) })
+
+async function trackingTaken(t, exceptId = '') {
+  const { rows } = await query('SELECT 1 FROM shipments WHERE tracking_number = $1 AND id <> $2', [t, exceptId])
+  return rows.length > 0
+}
+
+async function addEventRow(shipmentId, e) {
+  const { rows } = await query(
+    'INSERT INTO shipment_events (id, shipment_id, date, status, location, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+    [crypto.randomUUID(), shipmentId, e.date || new Date().toISOString(), e.status, str(e.location, 200), str(e.note, 500)],
+  )
+  return eventRow(rows[0])
+}
+
+// ---------- shipments ----------
+
+export async function listShipments() {
+  const { rows } = await query('SELECT * FROM shipments ORDER BY updated_at DESC')
+  return rows.map(fromRow)
+}
+
+export async function getShipment(id) {
+  const { rows } = await query('SELECT * FROM shipments WHERE id = $1', [id])
+  return fromRow(rows[0]) ?? null
+}
+
+export async function createShipment(input) {
+  const s = clean(input)
+  if (s.tracking_number) {
+    if (await trackingTaken(s.tracking_number)) throw new ValidationError(`Tracking number ${s.tracking_number} is already used by another shipment.`)
+  } else {
+    do s.tracking_number = newTrackingNumber()
+    while (await trackingTaken(s.tracking_number))
+  }
+  if (s.status === 'Delivered' && !s.delivered_date) s.delivered_date = new Date().toISOString().slice(0, 10)
+  const id = crypto.randomUUID()
+  const values = COLUMNS.map((c) => (c === 'sender' || c === 'receiver' ? JSON.stringify(s[c]) : s[c]))
+  const { rows } = await query(
+    `INSERT INTO shipments (id, ${COLUMNS.join(', ')}) VALUES ($1, ${COLUMNS.map((_, i) => `$${i + 2}`).join(', ')}) RETURNING *`,
+    [id, ...values],
+  )
+  await addEventRow(id, { status: s.status, location: s.current_location || s.origin, note: 'Shipment created' })
+  return fromRow(rows[0])
+}
+
+export async function updateShipment(id, input) {
+  const old = await getShipment(id)
+  if (!old) throw new ValidationError('Shipment not found.', 404)
+  const s = clean(input)
+  if (!s.tracking_number) s.tracking_number = old.tracking_number
+  if (await trackingTaken(s.tracking_number, id)) throw new ValidationError(`Tracking number ${s.tracking_number} is already used by another shipment.`)
+  if (s.status === 'Delivered' && !s.delivered_date) s.delivered_date = new Date().toISOString().slice(0, 10)
+  const values = COLUMNS.map((c) => (c === 'sender' || c === 'receiver' ? JSON.stringify(s[c]) : s[c]))
+  const { rows } = await query(
+    `UPDATE shipments SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING *`,
+    [id, ...values],
+  )
+  if (s.status !== old.status) await addEventRow(id, { status: s.status, location: s.current_location, note: `Status updated to ${s.status}` })
+  return fromRow(rows[0])
+}
+
+export async function deleteShipment(id) {
+  await query('DELETE FROM shipments WHERE id = $1', [id])
+}
+
+// ---------- tracking history ----------
+
+export async function listEvents(shipmentId) {
+  const { rows } = await query('SELECT * FROM shipment_events WHERE shipment_id = $1 ORDER BY date DESC', [shipmentId])
+  return rows.map(eventRow)
+}
+
+function cleanEvent(input = {}) {
+  const d = new Date(input.date)
+  if (Number.isNaN(d.getTime())) throw new ValidationError('Enter a valid date and time.')
+  if (!STATUSES.includes(input.status)) throw new ValidationError('Choose a status.')
+  return { date: d.toISOString(), status: input.status, location: str(input.location, 200), note: str(input.note, 500) }
+}
+
+/** A new update that is the newest entry also moves the shipment to that status and location. */
+export async function addEvent(shipmentId, input) {
+  const s = await getShipment(shipmentId)
+  if (!s) throw new ValidationError('Shipment not found.', 404)
+  const e = cleanEvent(input)
+  const ev = await addEventRow(shipmentId, e)
+  const { rows } = await query('SELECT 1 FROM shipment_events WHERE shipment_id = $1 AND id <> $2 AND date > $3', [shipmentId, ev.id, e.date])
+  if (rows.length === 0) {
+    const progress = STATUS_PROGRESS[e.status] ?? s.progress
+    const delivered = e.status === 'Delivered' && !s.delivered_date ? e.date.slice(0, 10) : s.delivered_date
+    await query('UPDATE shipments SET status = $2, current_location = $3, progress = $4, delivered_date = $5, updated_at = now() WHERE id = $1', [
+      shipmentId, e.status, e.location || s.current_location, progress, delivered,
+    ])
+  } else {
+    await query('UPDATE shipments SET updated_at = now() WHERE id = $1', [shipmentId])
+  }
+  return ev
+}
+
+export async function updateEvent(id, input) {
+  const e = cleanEvent(input)
+  const { rows } = await query('UPDATE shipment_events SET date = $2, status = $3, location = $4, note = $5 WHERE id = $1 RETURNING *', [id, e.date, e.status, e.location, e.note])
+  if (!rows[0]) throw new ValidationError('Tracking update not found.', 404)
+  return eventRow(rows[0])
+}
+
+export async function deleteEvent(id) {
+  await query('DELETE FROM shipment_events WHERE id = $1', [id])
+}
+
+// ---------- shipment types ----------
+
+export async function listTypes() {
+  const { rows } = await query(
+    `SELECT t.id, t.name, (SELECT count(*)::int FROM shipments s WHERE s.shipment_type = t.name) AS count
+     FROM shipment_types t ORDER BY t.name`,
+  )
+  return rows
+}
+
+async function typeNameTaken(name, exceptId = '') {
+  const { rows } = await query('SELECT 1 FROM shipment_types WHERE lower(name) = lower($1) AND id <> $2', [name, exceptId])
+  return rows.length > 0
+}
+
+export async function addType(name) {
+  const n = str(name, 60)
+  if (!n) throw new ValidationError('Enter a name.')
+  if (await typeNameTaken(n)) throw new ValidationError(`“${n}” already exists.`)
+  const { rows } = await query('INSERT INTO shipment_types (id, name) VALUES ($1, $2) RETURNING id, name', [crypto.randomUUID(), n])
+  return rows[0]
+}
+
+export async function renameType(id, name) {
+  const n = str(name, 60)
+  if (!n) throw new ValidationError('Enter a name.')
+  const { rows } = await query('SELECT name FROM shipment_types WHERE id = $1', [id])
+  if (!rows[0]) throw new ValidationError('Type not found.', 404)
+  if (await typeNameTaken(n, id)) throw new ValidationError(`“${n}” already exists.`)
+  await query('UPDATE shipment_types SET name = $2 WHERE id = $1', [id, n])
+  await query('UPDATE shipments SET shipment_type = $2 WHERE shipment_type = $1', [rows[0].name, n])
+}
+
+export async function deleteType(id) {
+  const { rows } = await query('SELECT name FROM shipment_types WHERE id = $1', [id])
+  if (!rows[0]) return
+  const used = await query('SELECT count(*)::int AS n FROM shipments WHERE shipment_type = $1', [rows[0].name])
+  const n = used.rows[0].n
+  if (n) throw new ValidationError(`“${rows[0].name}” is used by ${n} shipment${n > 1 ? 's' : ''}. Change those shipments first.`)
+  await query('DELETE FROM shipment_types WHERE id = $1', [id])
+}
+
+// ---------- public tracking ----------
+
+/** What a visitor sees on /track: no sender contact details or internal notes. */
+export async function track(code) {
+  const { rows } = await query('SELECT * FROM shipments WHERE tracking_number = $1', [normalizeTracking(code)])
+  const s = fromRow(rows[0])
+  if (!s) return null
+  const events = await listEvents(s.id)
+  return {
+    tracking_number: s.tracking_number,
+    status: s.status,
+    shipment_type: s.shipment_type,
+    service_level: s.service_level,
+    quantity: s.quantity,
+    weight_kg: s.weight_kg,
+    origin_country: s.origin_country,
+    origin_city: s.origin_city,
+    destination_country: s.destination_country,
+    destination_city: s.destination_city,
+    current_location: s.current_location,
+    progress: s.progress,
+    sender_name: s.sender.name ?? '',
+    sender_address: s.sender.address ?? '',
+    receiver_name: s.receiver.name ?? '',
+    receiver_address: s.receiver.address ?? '',
+    receiver_phone: s.receiver.phone ?? '',
+    receiver_email: s.receiver.email ?? '',
+    pickup_date: s.pickup_date,
+    estimated_delivery: s.estimated_delivery,
+    delivered_date: s.delivered_date,
+    public_note: s.public_note,
+    updated_at: s.updated_at,
+    events: events.map(({ date, status, location, note }) => ({ date, status, location, note })),
+  }
+}
