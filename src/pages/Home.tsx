@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icons'
-import { HeroRoutes, Ticker } from '../components/Motion'
+import { Ticker } from '../components/Motion'
 import { CtaBand, PhotoCard, Reveal, SectionTitle, Split } from '../components/Sections'
 import TrackForm from '../components/TrackForm'
 import { brand, faqs, hero, img, industries, services, shippingMethods, steps, values } from '../data/site'
@@ -38,8 +38,7 @@ export default function Home() {
         <div className="bg-grid absolute inset-0 opacity-60" />
         <div className="blob top-10 -left-20 size-80 bg-blue/45" />
         <div className="blob top-1/3 -right-16 size-72 bg-accent/20" style={{ animationDelay: '-7s' }} />
-        <HeroRoutes className="absolute inset-x-0 bottom-14 h-[170px] w-full opacity-90 md:h-[220px]" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pt-20 pb-36 md:px-8 lg:pt-28 lg:pb-44">
+        <div className="relative mx-auto max-w-[1200px] px-5 pt-20 pb-28 md:px-8 lg:pt-28 lg:pb-36">
           <div className="stagger mx-auto max-w-[860px] text-center">
             <span className="eyebrow !text-accent">{hero.eyebrow}</span>
             <h1 className="mt-4 text-[40px] leading-[1.05] font-extrabold !text-white md:text-[62px]">

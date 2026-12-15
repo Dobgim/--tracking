@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { SVGProps } from 'react'
 
 // Simple line icons (24×24, stroke = currentColor).
@@ -34,14 +35,30 @@ export function Icon({ name, size = 20, ...p }: SVGProps<SVGSVGElement> & { name
   )
 }
 
-/** The EuroPostal mark: forward arrow over lines, gold dot. */
+/** The EuroPostal mark: a location pin holding a parcel, circled by a gold delivery route. */
 export function LogoMark({ size = 36 }: { size?: number }) {
+  const id = useId().replace(/:/g, '')
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="11" fill="#1f4fd8" />
-      <path d="M10.5 16h19l-5-5h4.5L36 18l-7 7h-4.5l5-5H10.5z" fill="#fff" />
-      <path d="M10.5 25h16v4h-16zM10.5 33.5h19v4h-19z" fill="#fff" />
-      <circle cx="36.5" cy="34.5" r="3.5" fill="#f2b705" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+      <defs>
+        <linearGradient id={`${id}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#2f6bff" />
+          <stop offset="0.55" stopColor="#1f4fd8" />
+          <stop offset="1" stopColor="#0b1d3a" />
+        </linearGradient>
+        <linearGradient id={`${id}gold`} x1="0" x2="1">
+          <stop offset="0" stopColor="#ffd24d" />
+          <stop offset="1" stopColor="#f2b705" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill={`url(#${id}bg)`} />
+      <path d="M9.5 42.5 A22.5 7 0 0 1 54.5 42.5" fill="none" stroke="#f2b705" strokeOpacity="0.45" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M32 53.5c-1.3 0-2.3-.7-3-1.7C23.6 44.6 16 36.9 16 26.5 16 17.7 23.2 10.5 32 10.5s16 7.2 16 16c0 10.4-7.6 18.1-13 25.3-.7 1-1.7 1.7-3 1.7z" fill="#fff" />
+      <path d="M32 17.6 40.2 21.9v9.4L32 35.6l-8.2-4.3v-9.4z" fill="#1f4fd8" />
+      <path d="M23.8 21.9 32 26.2l8.2-4.3M32 26.2v9.4" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M27.9 19.75 36.1 24.05v3.6" fill="none" stroke="#f2b705" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9.5 42.5 A22.5 7 0 0 0 49.5 47.4" fill="none" stroke={`url(#${id}gold)`} strokeWidth="3.6" strokeLinecap="round" />
+      <circle cx="52.6" cy="45.4" r="3.4" fill="#f2b705" stroke="#0b1d3a" strokeWidth="1.2" />
     </svg>
   )
 }

@@ -176,15 +176,6 @@
 }
 .blob { position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; animation: drift 16s ease-in-out infinite; }
 
-/* Dashed route lines that flow */
-@keyframes dash-flow { to { stroke-dashoffset: -48; } }
-.route-flow { stroke-dasharray: 6 10; animation: dash-flow 1.6s linear infinite; }
-@keyframes ping-soft {
-  0% { transform: scale(0.6); opacity: 0.8; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-.ping-soft { transform-box: fill-box; transform-origin: center; animation: ping-soft 2.2s ease-out infinite; }
-
 /* Infinite ticker */
 @keyframes marquee { to { transform: translateX(-50%); } }
 .marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
