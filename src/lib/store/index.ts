@@ -1,8 +1,8 @@
 import type { EventInput, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
-import { StoreError, type AdminAccount, type AdminUser, type Store } from './types'
+import { StoreError, type AdminAccount, type AdminUser, type SiteSettings, type Store } from './types'
 
 export { StoreError } from './types'
-export type { AdminAccount, AdminUser, Store } from './types'
+export type { AdminAccount, AdminUser, SiteSettings, Store } from './types'
 
 /** Calls the Node.js API (server/app.js). */
 async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -36,6 +36,13 @@ export const store: Store = {
   },
   async changePassword(currentPassword, newPassword) {
     await api('/admin/password', { method: 'POST', body: { currentPassword, newPassword } })
+  },
+
+  async getSettings() {
+    return (await api<{ settings: SiteSettings }>('/admin/settings')).settings
+  },
+  async saveSettings(input) {
+    return (await api<{ settings: SiteSettings }>('/admin/settings', { method: 'PUT', body: input })).settings
   },
 
   async listAdmins() {

@@ -6,6 +6,7 @@ import { store, type AdminUser } from '../lib/store'
 import Dashboard from './pages/Dashboard'
 import Account from './pages/Account'
 import Login from './pages/Login'
+import Settings from './pages/Settings'
 import ShipmentDetail from './pages/ShipmentDetail'
 import ShipmentForm from './pages/ShipmentForm'
 import Shipments from './pages/Shipments'
@@ -34,6 +35,7 @@ export default function AdminApp() {
             <Route path="shipments/:id/edit" element={<ShipmentForm />} />
             <Route path="types" element={<Types />} />
             <Route path="account" element={<Account user={user} />} />
+            <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>
@@ -49,6 +51,7 @@ const nav = [
   { to: '/admin/shipments', label: 'Shipments', end: true, icon: 'M21 16V8l-9-5-9 5v8l9 5 9-5zM3.3 7L12 12l8.7-5M12 22V12' },
   { to: '/admin/shipments/new', label: 'New Shipment', end: true, icon: 'M12 5v14M5 12h14' },
   { to: '/admin/types', label: 'Shipment Types', end: true, icon: 'M4 6h16M4 12h16M4 18h10' },
+  { to: '/admin/settings', label: 'Settings', end: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
   { to: '/admin/account', label: 'Admins & Password', end: true, icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
 ]
 

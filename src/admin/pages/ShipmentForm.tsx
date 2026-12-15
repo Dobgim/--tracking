@@ -135,7 +135,7 @@ export default function ShipmentForm() {
         <Field label="Destination city *">
           <Input required value={form.destination_city} onChange={(e) => set('destination_city', e.target.value)} placeholder="e.g. Madrid" maxLength={90} />
         </Field>
-        <Field label="Current package location" className="lg:col-span-2">
+        <Field label="Current package location" hint="Include the city and country (e.g. Lyon, France) so the package shows in the right place on the live map." className="lg:col-span-2">
           <Input value={form.current_location} onChange={(e) => set('current_location', e.target.value)} placeholder="Where the package is now" />
         </Field>
         <Field label={`Journey progress: ${form.progress}%`} className="lg:col-span-2">

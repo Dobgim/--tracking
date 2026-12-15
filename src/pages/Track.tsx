@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icons'
+import ShipmentMap from '../components/ShipmentMap'
 import TrackForm from '../components/TrackForm'
 import { brand } from '../data/site'
 import { errorMessage, store } from '../lib/store'
@@ -80,6 +81,8 @@ function Result({ s }: { s: PublicShipment }) {
           ))}
         </div>
       </div>
+
+      <ShipmentMap shipment={{ origin, destination, current_location: s.current_location, status: s.status, progress: s.progress }} />
 
       {s.public_note && (
         <p className="rounded-2xl border-l-4 border-blue bg-alert px-5 py-4 text-[15px] text-ink">{s.public_note}</p>
@@ -172,8 +175,14 @@ export default function Track() {
       (s) => live && setState(s ? { kind: 'found', s } : { kind: 'missing' }),
       (e) => live && setState({ kind: 'error', message: errorMessage(e) }),
     )
+    // Keep the page live: changes made in the admin dashboard show up without a reload.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      store.track(code).then((s) => live && s && setState({ kind: 'found', s }), () => {})
+    }, 30_000)
     return () => {
       live = false
+      window.clearInterval(timer)
     }
   }, [code])
 

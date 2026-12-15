@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ShipmentMap from '../../components/ShipmentMap'
 import { brand } from '../../data/site'
 import { errorMessage, store } from '../../lib/store'
 import { STATUSES, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
@@ -116,7 +117,7 @@ export default function ShipmentDetail() {
         <Select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Status })} options={STATUSES} />
       </Field>
       <Field label="Location">
-        <Input value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="e.g. Chicago sorting hub" />
+        <Input value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="e.g. Lyon, France" />
       </Field>
       <Field label="Note">
         <Input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="e.g. Departed facility" />
@@ -163,6 +164,10 @@ export default function ShipmentDetail() {
         </div>
         <div className="mt-3"><ProgressBar value={s.progress} /></div>
       </Card>
+
+      <div className="print:hidden">
+        <ShipmentMap shipment={s} />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-3 print:grid-cols-3">
         <Card title="Shipment information">

@@ -37,6 +37,13 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   locked_until TIMESTAMPTZ
 );
 
+-- Site settings edited from the admin dashboard (e.g. the Google Maps key).
+CREATE TABLE IF NOT EXISTS settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS shipment_types (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL UNIQUE,

@@ -21,6 +21,7 @@ import {
   signOut,
 } from './auth.js'
 import { getDb } from './db.js'
+import { getSettings, saveSettings } from './settings.js'
 import * as ships from './shipments.js'
 
 const app = express()
@@ -62,6 +63,13 @@ app.get('/api/health', wrap(async (_req, res) => {
 app.get('/api/track/:code', wrap(async (req, res) => {
   const shipment = await ships.track(req.params.code)
   res.json({ shipment })
+}))
+
+// Public settings the site needs in the browser. A Maps JavaScript key is always visible to
+// visitors' browsers, so restrict it to your domain in Google Cloud.
+app.get('/api/config', wrap(async (_req, res) => {
+  const { googleMapsKey } = await getSettings()
+  res.json({ googleMapsKey })
 }))
 
 // ---------- admin login ----------
@@ -110,6 +118,11 @@ app.post('/api/admin/password', wrap(async (req, res) => {
   res.json({ ok: true })
 }))
 
+// ---------- settings ----------
+
+app.get('/api/admin/settings', wrap(async (_req, res) => res.json({ settings: await getSettings() })))
+app.put('/api/admin/settings', wrap(async (req, res) => res.json({ settings: await saveSettings(req.body) })))
+
 // ---------- shipments ----------
 
 app.get('/api/admin/shipments', wrap(async (_req, res) => res.json({ shipments: await ships.listShipments() })))
@@ -147,7 +160,7 @@ app.delete('/api/admin/types/:id', wrap(async (req, res) => {
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }))
 
 app.use((err, _req, res, _next) => {
-  if (err instanceof AuthError || err instanceof ships.ValidationError) return res.status(err.status).json({ error: err.message })
+  if (err instanceof AuthError || err instanceof ships.ValidationError || (err?.status === 400 && err.message)) return res.status(err.status).json({ error: err.message })
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' })
   console.error('[api]', err)
   const dbMissing = /DATABASE_URL/.test(String(err?.message))

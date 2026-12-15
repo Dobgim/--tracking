@@ -40,6 +40,19 @@ status and location and sets its progress.
 - **Admins & Password** page: change your password, add or remove admins.
 - Command line: `npm run admin:create -- <email> <password>` and `npm run admin:password -- <email> <new password>`.
 
+### Live map (Google Maps)
+
+The tracking page and each shipment page in the dashboard show a live map: **red marker = origin**,
+**blue marker = destination**, and the package (gold marker with its status) at its current location.
+When an admin changes the status or location, the map follows; the public tracking page refreshes every 30 seconds.
+
+- The key is saved in the database from **Admin → Settings** (not in the code). `GOOGLE_MAPS_KEY` in the
+  environment is used only if none is saved there.
+- In Google Cloud enable **Maps JavaScript API** and **Geocoding API**, and restrict the key to the websites
+  `europostal.org/*`, `*.europostal.org/*` and `localhost:5320/*`.
+- Enter locations as "City, Country" (e.g. *Lyon, France*) so they are found on the map. If a location
+  cannot be found, the package is placed along the route according to its progress.
+
 ## Deploying on Vercel
 
 1. Import the GitHub repo in Vercel (framework: Vite; `vercel.json` is already set up).
@@ -48,7 +61,7 @@ status and location and sets its progress.
    from them the first time someone signs in while the admins table is empty. After that the password is
    checked against the database only, so change it from the dashboard and you can delete `ADMIN_PASSWORD`.
 4. Redeploy, then add the domain `europostal.org` under **Settings → Domains**.
-5. Admin dashboard: `https://europostal.org/admin`.
+5. Admin dashboard: `https://europostal.org/admin`. Sign in and paste the Google Maps key under **Settings**.
 
 Visitors can only use `GET /api/track/<code>`, which returns one shipment by its tracking number. It includes the
 sender's name and address and the recipient's name, address and contact details (shown on the Track page), but never

@@ -5,6 +5,10 @@ export interface AdminUser {
   email: string
 }
 
+export interface SiteSettings {
+  googleMapsKey: string
+}
+
 export interface AdminAccount {
   id: string
   email: string
@@ -19,6 +23,10 @@ export interface Store {
   signIn(email: string, password: string): Promise<AdminUser>
   signOut(): Promise<void>
   changePassword(currentPassword: string, newPassword: string): Promise<void>
+
+  // site settings
+  getSettings(): Promise<SiteSettings>
+  saveSettings(input: Partial<SiteSettings>): Promise<SiteSettings>
 
   // admin accounts
   listAdmins(): Promise<AdminAccount[]>
