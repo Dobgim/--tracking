@@ -33,17 +33,17 @@ export default function Home() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-navy">
         <img src={hero.image} alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/30" />
+        <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/75 to-navy/90" />
         <div className="bg-grid absolute inset-0 opacity-60" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-5 pt-20 pb-28 md:px-8 lg:grid-cols-[1.25fr_1fr] lg:pt-28 lg:pb-36">
-          <div className="animate-fade-up">
+        <div className="relative mx-auto max-w-[1200px] px-5 pt-20 pb-28 md:px-8 lg:pt-28 lg:pb-36">
+          <div className="mx-auto max-w-[860px] animate-fade-up text-center">
             <span className="eyebrow !text-accent">{hero.eyebrow}</span>
             <h1 className="mt-4 text-[40px] leading-[1.05] font-extrabold !text-white md:text-[62px]">{hero.title}</h1>
-            <p className="mt-5 max-w-[560px] text-[17px] leading-7 text-white/80">{hero.text}</p>
-            <div className="mt-8 max-w-[620px]">
+            <p className="mx-auto mt-5 max-w-[600px] text-[17px] leading-7 text-white/80">{hero.text}</p>
+            <div className="mx-auto mt-8 max-w-[640px] text-left">
               <TrackForm />
             </div>
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-white/75">
+            <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] text-white/75">
               {['Live map tracking', 'Full shipment history', 'Estimated delivery date'].map((t) => (
                 <span key={t} className="inline-flex items-center gap-2">
                   <Icon name="check" size={16} className="text-accent" /> {t}
@@ -52,40 +52,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Illustrative status card */}
-          <div className="relative hidden lg:block" aria-hidden="true">
-            <div className="animate-float rounded-3xl bg-white/95 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] backdrop-blur">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">Tracking number</div>
-                  <div className="font-display text-[18px] font-bold text-ink">EP-2026-AB12CD3</div>
-                </div>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-[12px] font-bold text-blue ring-1 ring-blue-200">In Transit</span>
-              </div>
-              <div className="mt-5 flex items-center justify-between text-[13px] font-semibold text-ink">
-                <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-red-600" /> Berlin, DE</span>
-                <span className="inline-flex items-center gap-1.5">Madrid, ES <span className="size-2.5 rounded-full bg-blue" /></span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-paper">
-                <div className="h-full w-[62%] rounded-full bg-gradient-to-r from-blue to-[#4f7cff]" />
-              </div>
-              <ol className="mt-6 space-y-4">
-                {[
-                  ['In Transit', 'Departed sorting centre, Lyon', true],
-                  ['Processing', 'Arrived at sorting centre, Lyon', false],
-                  ['Picked Up', 'Collected from sender, Berlin', false],
-                ].map(([s, n, active]) => (
-                  <li key={s as string} className="flex gap-3">
-                    <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${active ? 'bg-blue ring-4 ring-blue/20' : 'bg-line'}`} />
-                    <div>
-                      <div className="text-[14px] font-semibold text-ink">{s}</div>
-                      <div className="text-[13px] text-muted">{n}</div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
         </div>
       </section>
 
