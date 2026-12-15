@@ -70,7 +70,7 @@ export function StatusBadge({ status }: { status: Status }) {
 export function ProgressBar({ value }: { value: number }) {
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-blue transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <div className="h-full rounded-full bg-blue transition-[width] duration-1000 ease-linear" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   )
 }

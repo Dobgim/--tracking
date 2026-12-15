@@ -9,14 +9,14 @@ import {
   fmtMoney,
   invoiceTotals,
   STATUSES,
-  STATUS_PROGRESS,
   emptyShipment,
   newTrackingNumber,
   type Party,
   type ShipmentInput,
   type Status,
 } from '../../lib/types'
-import { Button, Card, ErrorBox, Field, Input, Select, Spinner, Textarea, useUI } from '../ui'
+import { MODE_INFO, TRANSPORT_MODES, asMode, modeForType } from '../../lib/movement'
+import { Button, Card, ErrorBox, Field, Input, Select, Spinner, Textarea, inputCls, useUI } from '../ui'
 
 type NumKey = 'weight_kg' | 'shipping_cost' | 'insurance_cost' | 'customs_cost' | 'other_cost' | 'tax_rate'
 
@@ -73,10 +73,10 @@ export default function ShipmentForm() {
   }
   const setParty = (who: 'sender' | 'receiver', k: keyof Party, v: string) => set(who, { ...form[who], [k]: v })
   const setNum = (k: NumKey, v: string) => set(k, v === '' ? null : Math.max(0, k === 'tax_rate' ? Math.min(100, Number(v)) : Number(v)))
+  // The progress is not reset when the status changes: the package carries on from where it is.
   const setStatus = (s: Status) => {
-    const p = STATUS_PROGRESS[s]
     const today = new Date().toISOString().slice(0, 10)
-    setForm({ ...form, status: s, progress: p >= 0 ? p : form.progress, delivered_date: s === 'Delivered' && !form.delivered_date ? today : form.delivered_date })
+    setForm({ ...form, status: s, progress: s === 'Delivered' ? 100 : form.progress, delivered_date: s === 'Delivered' && !form.delivered_date ? today : form.delivered_date })
     setDirty(true)
   }
 
@@ -142,14 +142,30 @@ export default function ShipmentForm() {
           <Input required value={form.destination_city} onChange={(e) => set('destination_city', e.target.value)} placeholder="e.g. Madrid" maxLength={90} />
         </Field>
         <Field label={`Journey progress: ${form.progress}%`} className="sm:col-span-2 lg:col-span-4">
-          <input type="range" min={0} max={100} step={5} value={form.progress} onChange={(e) => set('progress', Number(e.target.value))} className="mt-2 w-full accent-[#1f4fd8]" />
+          <input type="range" min={0} max={100} step={1} value={Math.round(form.progress)} onChange={(e) => { setForm({ ...form, progress: Number(e.target.value), progress_manual: true }); setDirty(true) }} className="mt-2 w-full accent-[#1f4fd8]" />
         </Field>
-        <p className="text-[12px] text-muted sm:col-span-2 lg:col-span-4">The package's current location is set from the tracking updates you add on the shipment page (a new shipment starts at its origin). The last tracking update is recorded automatically.</p>
+        <p className="text-[12px] text-muted sm:col-span-2 lg:col-span-4">The package moves on its own along the route while its status is In Transit or Out for Delivery, at the speed of its transport mode, and stops where it is for any other status. Only move the slider to place it somewhere by hand. Tracking updates you add on the shipment page set the status and last scan location; the last tracking update is recorded automatically.</p>
       </Section>
 
       <Section title="2. Package details">
         <Field label="Shipment type">
-          <Select value={form.shipment_type} onChange={(e) => set('shipment_type', e.target.value)} options={typeOptions} required />
+          <Select
+            value={form.shipment_type}
+            onChange={(e) => {
+              const t = e.target.value
+              setForm({ ...form, shipment_type: t, transport_mode: /air|ocean|sea|rail/i.test(t) ? modeForType(t) : form.transport_mode })
+              setDirty(true)
+            }}
+            options={typeOptions}
+            required
+          />
+        </Field>
+        <Field label="Transport mode (speed)">
+          <select value={asMode(form.transport_mode)} onChange={(e) => set('transport_mode', e.target.value)} className={inputCls}>
+            {TRANSPORT_MODES.map((m) => (
+              <option key={m} value={m}>{MODE_INFO[m].label} · {MODE_INFO[m].vehicle} · {MODE_INFO[m].note}</option>
+            ))}
+          </select>
         </Field>
         <Field label="Package weight (kg)">
           <Input type="number" min={0} step="any" value={num('weight_kg')} onChange={(e) => setNum('weight_kg', e.target.value)} />

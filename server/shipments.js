@@ -2,6 +2,7 @@
 
 import { randomInt } from 'node:crypto'
 import { query } from './db.js'
+import { MODE_SPEED, MOVING, TRANSPORT_MODES, liveProgress, modeForType, nextMovement } from './movement.js'
 
 export class ValidationError extends Error {
   constructor(message, status = 400) {
@@ -13,8 +14,6 @@ export class ValidationError extends Error {
 export const STATUSES = ['Pending', 'Processing', 'Picked Up', 'In Transit', 'Customs Clearance', 'Out for Delivery', 'Delivered', 'On Hold', 'Delayed', 'Returned', 'Cancelled']
 const SERVICE_LEVELS = ['Standard', 'Express', 'Priority']
 const PAYMENT_STATUSES = ['Unpaid', 'Paid', 'Partially paid', 'Refunded']
-// Default progress for a status (null = keep the current value). Mirrors STATUS_PROGRESS in src/lib/types.ts.
-const STATUS_PROGRESS = { Pending: 0, Processing: 10, 'Picked Up': 25, 'In Transit': 50, 'Customs Clearance': 65, 'Out for Delivery': 85, Delivered: 100 }
 
 const str = (v, max = 500) => String(v ?? '').trim().slice(0, max)
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : '')
@@ -43,6 +42,7 @@ function clean(input = {}) {
     status,
     shipment_type: str(input.shipment_type, 60),
     service_level: SERVICE_LEVELS.includes(input.service_level) ? input.service_level : 'Standard',
+    transport_mode: TRANSPORT_MODES.includes(input.transport_mode) ? input.transport_mode : modeForType(input.shipment_type),
     quantity: Math.max(1, Math.floor(Number(input.quantity) || 1)),
     weight_kg: weight != null && Number.isFinite(weight) && weight >= 0 ? weight : null,
     origin_country: str(input.origin_country, 90),
@@ -71,6 +71,7 @@ function clean(input = {}) {
     public_note: str(input.public_note, 2000),
     internal_note: str(input.internal_note, 4000),
   }
+  s.progress_manual = input.progress_manual === true
   s.origin = place(s.origin_city, s.origin_country)
   s.destination = place(s.destination_city, s.destination_country)
   if (!s.origin_country || !s.origin_city) throw new ValidationError('Enter the origin country and city.')
@@ -80,13 +81,20 @@ function clean(input = {}) {
   return s
 }
 
-const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note', 'public_note', 'internal_note']
+const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'transport_mode', 'move_from', 'moving_since', 'route_km', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note', 'public_note', 'internal_note']
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v)
 const num = (v) => (v == null ? null : Number(v))
+/** Rows as the API returns them: progress is the live value, worked out when it is read. */
 const fromRow = (r) =>
   r && {
     ...r,
+    route_km: num(r.route_km),
+    move_from: Number(r.move_from ?? r.progress ?? 0),
+    moving_since: r.moving_since ? iso(r.moving_since) : null,
+    progress: Math.round(liveProgress({ ...r, moving_since: r.moving_since ? iso(r.moving_since) : null }) * 100) / 100,
+    speed_kmh: MODE_SPEED[r.transport_mode] ?? MODE_SPEED.Road,
+    server_time: new Date().toISOString(),
     weight_kg: num(r.weight_kg),
     shipping_cost: num(r.shipping_cost),
     insurance_cost: num(r.insurance_cost),
@@ -134,6 +142,8 @@ export async function createShipment(input) {
   if (s.status === 'Delivered' && !s.delivered_date) s.delivered_date = new Date().toISOString().slice(0, 10)
   // The location is set by tracking updates; a new shipment starts where it was sent from.
   if (!s.current_location) s.current_location = s.status === 'Delivered' ? s.destination : s.origin
+  s.route_km = null
+  Object.assign(s, nextMovement(null, { status: s.status, manual: s.progress_manual ? s.progress : null }))
   const id = crypto.randomUUID()
   const values = COLUMNS.map((c) => (c === 'sender' || c === 'receiver' ? JSON.stringify(s[c]) : s[c]))
   const { rows } = await query(
@@ -151,6 +161,9 @@ export async function updateShipment(id, input) {
   if (!s.tracking_number) s.tracking_number = old.tracking_number
   if (await trackingTaken(s.tracking_number, id)) throw new ValidationError(`Tracking number ${s.tracking_number} is already used by another shipment.`)
   if (s.status === 'Delivered' && !s.delivered_date) s.delivered_date = new Date().toISOString().slice(0, 10)
+  const routeChanged = s.origin !== old.origin || s.destination !== old.destination
+  s.route_km = routeChanged ? null : old.route_km
+  Object.assign(s, nextMovement(old, { status: s.status, manual: s.progress_manual ? s.progress : null, routeChanged }))
   const values = COLUMNS.map((c) => (c === 'sender' || c === 'receiver' ? JSON.stringify(s[c]) : s[c]))
   const { rows } = await query(
     `UPDATE shipments SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING *`,
@@ -158,6 +171,18 @@ export async function updateShipment(id, input) {
   )
   if (s.status !== old.status) await addEventRow(id, { status: s.status, location: s.current_location, note: `Status updated to ${s.status}` })
   return fromRow(rows[0])
+}
+
+/** The straight-line length of the route in km, measured by the admin's map. */
+export async function setRoute(id, km) {
+  const n = Number(km)
+  if (!Number.isFinite(n) || n <= 0 || n > 25000) throw new ValidationError('Invalid route length.')
+  const old = await getShipment(id)
+  if (!old) throw new ValidationError('Shipment not found.', 404)
+  // Re-anchor the movement so the package does not jump when the length becomes known.
+  const m = MOVING.includes(old.status) && old.moving_since ? { move_from: old.progress, moving_since: new Date().toISOString() } : { move_from: old.move_from, moving_since: old.moving_since }
+  await query('UPDATE shipments SET route_km = $2, move_from = $3, moving_since = $4 WHERE id = $1', [id, Math.round(n * 10) / 10, m.move_from, m.moving_since])
+  return getShipment(id)
 }
 
 export async function deleteShipment(id) {
@@ -186,11 +211,12 @@ export async function addEvent(shipmentId, input) {
   const ev = await addEventRow(shipmentId, e)
   const { rows } = await query('SELECT 1 FROM shipment_events WHERE shipment_id = $1 AND id <> $2 AND date > $3', [shipmentId, ev.id, e.date])
   if (rows.length === 0) {
-    const progress = STATUS_PROGRESS[e.status] ?? s.progress
+    const m = nextMovement(s, { status: e.status })
     const delivered = e.status === 'Delivered' && !s.delivered_date ? e.date.slice(0, 10) : s.delivered_date
-    await query('UPDATE shipments SET status = $2, current_location = $3, progress = $4, delivered_date = $5, updated_at = now() WHERE id = $1', [
-      shipmentId, e.status, e.location || s.current_location, progress, delivered,
-    ])
+    await query(
+      'UPDATE shipments SET status = $2, current_location = $3, progress = $4, move_from = $5, moving_since = $6, delivered_date = $7, updated_at = now() WHERE id = $1',
+      [shipmentId, e.status, e.location || s.current_location, m.progress, m.move_from, m.moving_since, delivered],
+    )
   } else {
     await query('UPDATE shipments SET updated_at = now() WHERE id = $1', [shipmentId])
   }
@@ -271,6 +297,12 @@ export async function track(code) {
     destination_city: s.destination_city,
     current_location: s.current_location,
     progress: s.progress,
+    transport_mode: s.transport_mode,
+    speed_kmh: s.speed_kmh,
+    route_km: s.route_km,
+    move_from: s.move_from,
+    moving_since: s.moving_since,
+    server_time: s.server_time,
     sender_name: s.sender.name ?? '',
     sender_address: s.sender.address ?? '',
     receiver_name: s.receiver.name ?? '',

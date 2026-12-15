@@ -129,6 +129,7 @@ app.get('/api/admin/shipments', wrap(async (_req, res) => res.json({ shipments: 
 app.post('/api/admin/shipments', wrap(async (req, res) => res.status(201).json({ shipment: await ships.createShipment(req.body) })))
 app.get('/api/admin/shipments/:id', wrap(async (req, res) => res.json({ shipment: await ships.getShipment(req.params.id) })))
 app.put('/api/admin/shipments/:id', wrap(async (req, res) => res.json({ shipment: await ships.updateShipment(req.params.id, req.body) })))
+app.put('/api/admin/shipments/:id/route', wrap(async (req, res) => res.json({ shipment: await ships.setRoute(req.params.id, req.body?.route_km) })))
 app.delete('/api/admin/shipments/:id', wrap(async (req, res) => {
   await ships.deleteShipment(req.params.id)
   res.json({ ok: true })

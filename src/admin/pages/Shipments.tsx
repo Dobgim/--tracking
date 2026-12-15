@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, store } from '../../lib/store'
-import { STATUSES, STATUS_PROGRESS, type Shipment, type Status } from '../../lib/types'
+import { STATUSES, type Shipment, type Status } from '../../lib/types'
 import { Button, ErrorBox, Input, Select, Spinner, StatusBadge, fmtDate, inputCls, useUI } from '../ui'
 
 const PAGE = 20
@@ -85,9 +85,9 @@ export default function Shipments() {
   const shown = filtered.slice((Math.min(page, pages) - 1) * PAGE, Math.min(page, pages) * PAGE)
 
   const changeStatus = async (r: Shipment, next: Status) => {
-    const p = STATUS_PROGRESS[next]
     try {
-      const saved = await store.updateShipment(r.id, { ...r, status: next, progress: p >= 0 ? p : r.progress })
+      // Progress is left to the server: the package carries on from where it is.
+      const saved = await store.updateShipment(r.id, { ...r, status: next })
       setRows((all) => all!.map((x) => (x.id === r.id ? saved : x)))
       toast(`${r.tracking_number} → ${next}`)
     } catch (e) {

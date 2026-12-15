@@ -5,6 +5,8 @@ import ShipmentMap from '../components/ShipmentMap'
 import TrackForm from '../components/TrackForm'
 import { brand, img } from '../data/site'
 import { errorMessage, store } from '../lib/store'
+import { MODE_INFO, fmtDuration, fmtKm, fmtPct } from '../lib/movement'
+import { useJourney } from '../lib/useJourney'
 import { STATUS_STYLE, place, type PublicShipment } from '../lib/types'
 
 const fmtDate = (d: string) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')
@@ -37,6 +39,8 @@ function Result({ s }: { s: PublicShipment }) {
   const origin = place(s.origin_city, s.origin_country)
   const destination = place(s.destination_city, s.destination_country)
   const lastUpdate = s.events[0]?.date ?? s.updated_at
+  const j = useJourney({ ...s, origin, destination })
+  const info = MODE_INFO[j.mode]
 
   return (
     <div className="mt-8 w-full animate-reveal space-y-5">
@@ -62,14 +66,20 @@ function Result({ s }: { s: PublicShipment }) {
             </div>
           </div>
           <div className="relative mt-3 h-2.5 rounded-full bg-white/15">
-            <div className="h-full rounded-full bg-gradient-to-r from-accent to-[#ffd24d] transition-[width] duration-700" style={{ width: `${s.progress}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-accent to-[#ffd24d] transition-[width] duration-1000 ease-linear" style={{ width: `${j.pct}%` }} />
           </div>
-          <div className="mt-2 text-right text-[13px] text-white/60">{s.progress}% of the journey</div>
+          <div className="mt-2 flex flex-wrap justify-between gap-2 text-[13px] text-white/60">
+            <span>
+              {info.label} · {info.vehicle} · {j.moving ? <strong className="text-white">{info.note}</strong> : s.status === 'Delivered' ? 'delivered' : 'not moving right now'}
+              {j.facts && j.moving && <> · {fmtKm(j.facts.left)} to go · arrives in about {fmtDuration(j.facts.hoursLeft)}</>}
+            </span>
+            <span><strong className="tabular-nums text-white">{fmtPct(j.pct, j.moving)}</strong> of the journey</span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-px bg-white/10 md:grid-cols-4">
           {[
-            ['Current location', s.current_location || '—'],
+            ['Current location', j.where || '—'],
             ['Shipment date', fmtDate(s.pickup_date) || '—'],
             [s.delivered_date ? 'Delivered on' : 'Estimated delivery', fmtDate(s.delivered_date || s.estimated_delivery) || '—'],
             ['Last update', fmtDateTime(lastUpdate)],
@@ -82,7 +92,7 @@ function Result({ s }: { s: PublicShipment }) {
         </div>
       </div>
 
-      <ShipmentMap shipment={{ origin, destination, current_location: s.current_location, status: s.status, progress: s.progress }} />
+      <ShipmentMap route={j.route} origin={origin} destination={destination} status={s.status} pct={j.pct} mode={j.mode} moving={j.moving} where={j.where} />
 
       {s.public_note && (
         <p className="rounded-2xl border-l-4 border-blue bg-alert px-5 py-4 text-[15px] text-ink">{s.public_note}</p>
@@ -96,7 +106,7 @@ function Result({ s }: { s: PublicShipment }) {
           <Row label="Estimated delivery date">{fmtDate(s.estimated_delivery)}</Row>
           <Row label="Origin">{origin}</Row>
           <Row label="Destination">{destination}</Row>
-          <Row label="Current location">{s.current_location}</Row>
+          <Row label="Current location">{j.where}</Row>
           <Row label="Last tracking update">{fmtDateTime(lastUpdate)}</Row>
         </Panel>
 
@@ -105,6 +115,7 @@ function Result({ s }: { s: PublicShipment }) {
           <Row label="Package weight">{s.weight_kg != null ? `${s.weight_kg} kg` : ''}</Row>
           <Row label="Number of parcels">{s.quantity}</Row>
           <Row label="Shipping method">{s.service_level}</Row>
+          <Row label="Transport">{info.label} ({info.vehicle}, {info.note})</Row>
         </Panel>
 
         <Panel icon="user" title="Sender and recipient">

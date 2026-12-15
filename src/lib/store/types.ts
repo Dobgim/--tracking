@@ -60,6 +60,8 @@ export interface Store {
 
   // public
   track(trackingNumber: string): Promise<PublicShipment | null>
+  /** Saves the measured straight-line route length (km). */
+  setRoute(id: string, km: number): Promise<Shipment>
 }
 
 export class StoreError extends Error {

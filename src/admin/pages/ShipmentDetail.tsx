@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ShipmentMap from '../../components/ShipmentMap'
 import { downloadInvoice } from '../invoice'
+import { MODE_INFO, asMode, fmtDuration, fmtKm, fmtPct } from '../../lib/movement'
+import { useJourney } from '../../lib/useJourney'
 import { brand } from '../../data/site'
 import { errorMessage, store } from '../../lib/store'
 import { STATUSES, fmtMoney, invoiceTotals, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
@@ -17,6 +19,41 @@ function Info({ rows }: { rows: [string, ReactNode][] }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+/** Progress card and live map. The package moves on its own while it is in transit. */
+function Journey({ s, onRoute }: { s: Shipment; onRoute: (km: number) => void }) {
+  const j = useJourney(s)
+  const routeKm = j.route.kind === 'ready' ? j.route.km : null
+  // Remember the route length so the server can work out where the package is.
+  useEffect(() => {
+    if (routeKm && (!s.route_km || Math.abs(s.route_km - routeKm) > 1)) onRoute(routeKm)
+  }, [routeKm, s.route_km, onRoute])
+  const info = MODE_INFO[j.mode]
+  return (
+    <>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+          <span><strong className="text-navy">{s.origin}</strong> → <strong className="text-navy">{s.destination}</strong></span>
+          <span className="text-muted">Now: <strong className="text-[#222]">{j.where || '—'}</strong> · <strong className="tabular-nums text-navy">{fmtPct(j.pct, j.moving)}</strong></span>
+        </div>
+        <div className="mt-3"><ProgressBar value={j.pct} /></div>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-muted">
+          <span>Transport: <strong className="text-[#222]">{info.label} · {info.vehicle}</strong></span>
+          <span>Speed: <strong className="text-[#222]">{j.moving ? info.note : `0 km/h (${s.status === 'Delivered' ? 'delivered' : 'not moving'})`}</strong></span>
+          {j.facts && <span>Route: <strong className="text-[#222]">{fmtKm(j.facts.total)}</strong></span>}
+          {j.facts && s.status !== 'Delivered' && <span>Remaining: <strong className="text-[#222]">{fmtKm(j.facts.left)}</strong></span>}
+          {j.facts && j.moving && <span>Arrives in: <strong className="text-[#222]">{fmtDuration(j.facts.hoursLeft)}</strong></span>}
+        </div>
+        {!j.moving && s.status !== 'Delivered' && (
+          <p className="mt-2 text-[12px] text-muted print:hidden">The package starts moving when its status is set to In Transit or Out for Delivery, and stops (where it is) for any other status.</p>
+        )}
+      </Card>
+      <div className="print:hidden">
+        <ShipmentMap route={j.route} origin={s.origin} destination={s.destination} status={s.status} pct={j.pct} mode={j.mode} moving={j.moving} where={j.where} />
+      </div>
+    </>
   )
 }
 
@@ -47,6 +84,13 @@ export default function ShipmentDetail() {
   useEffect(() => {
     load()
   }, [load])
+
+  const saveRoute = useCallback(
+    (km: number) => {
+      store.setRoute(id, km).then(setS, () => {})
+    },
+    [id],
+  )
 
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (s === undefined) return <Spinner />
@@ -173,17 +217,7 @@ export default function ShipmentDetail() {
         </div>
       </div>
 
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
-          <span><strong className="text-navy">{s.origin}</strong> → <strong className="text-navy">{s.destination}</strong></span>
-          <span className="text-muted">Now: <strong className="text-[#222]">{s.current_location || '—'}</strong> · {s.progress}%</span>
-        </div>
-        <div className="mt-3"><ProgressBar value={s.progress} /></div>
-      </Card>
-
-      <div className="print:hidden">
-        <ShipmentMap shipment={s} />
-      </div>
+      <Journey s={s} onRoute={saveRoute} />
 
       <div className="grid gap-5 lg:grid-cols-3 print:grid-cols-3">
         <Card title="Shipment information">
@@ -195,7 +229,7 @@ export default function ShipmentDetail() {
             ...(s.delivered_date ? [['Delivered', fmtDate(s.delivered_date)] as [string, ReactNode]] : []),
             ['Origin', place(s.origin_city, s.origin_country) || s.origin],
             ['Destination', place(s.destination_city, s.destination_country) || s.destination],
-            ['Current location', s.current_location],
+            ['Last scan location', s.current_location],
             ['Last update', fmtDateTime(events[0]?.date && events[0].date > s.updated_at ? events[0].date : s.updated_at)],
           ]} />
         </Card>
@@ -205,6 +239,7 @@ export default function ShipmentDetail() {
             ['Weight', s.weight_kg != null ? `${s.weight_kg} kg` : ''],
             ['Parcels', s.quantity],
             ['Shipping method', s.service_level],
+            ['Transport', `${MODE_INFO[asMode(s.transport_mode)].label} (${MODE_INFO[asMode(s.transport_mode)].vehicle}, ${MODE_INFO[asMode(s.transport_mode)].note})`],
           ]} />
         </Card>
         <Card title="Sender and recipient">

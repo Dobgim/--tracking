@@ -70,6 +70,7 @@ export interface ShipmentInput {
   // package details
   shipment_type: string
   service_level: string // shipping method
+  transport_mode: string // Road | Rail | Sea | Air — sets how fast the package moves
   quantity: number // number of parcels
   weight_kg: number | null
   // route
@@ -82,6 +83,8 @@ export interface ShipmentInput {
   destination: string
   current_location: string
   progress: number
+  /** Set when the admin moved the progress slider by hand. */
+  progress_manual?: boolean
   // people (sender uses name + address; recipient uses all four)
   sender: Party
   receiver: Party
@@ -122,7 +125,15 @@ export const fmtMoney = (n: number, currency: string) => {
   }
 }
 
-export interface Shipment extends ShipmentInput {
+/** Movement fields the server keeps (see src/lib/movement.ts). */
+export interface MovementFields {
+  route_km: number | null
+  move_from: number
+  moving_since: string | null
+  server_time?: string
+}
+
+export interface Shipment extends ShipmentInput, MovementFields {
   id: string
   created_at: string
   updated_at: string
@@ -146,7 +157,8 @@ export interface ShipmentType {
 }
 
 /** What a visitor sees on /track. No sender contact details or internal notes. */
-export interface PublicShipment {
+export interface PublicShipment extends MovementFields {
+  transport_mode: string
   tracking_number: string
   status: Status
   shipment_type: string
@@ -178,6 +190,7 @@ export const emptyShipment = (): ShipmentInput => ({
   status: 'Pending',
   shipment_type: DEFAULT_TYPES[0],
   service_level: 'Standard',
+  transport_mode: 'Road',
   quantity: 1,
   weight_kg: null,
   origin_country: '',
