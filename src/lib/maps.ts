@@ -1,4 +1,4 @@
-// Loads the Google Maps JavaScript API once, with the key saved in Admin -> Settings.
+// Loads the Google Maps JavaScript API once, with the key from GOOGLE_MAPS_KEY on the server.
 
 declare global {
   interface Window {

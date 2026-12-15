@@ -1,26 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { brand } from '../../data/site'
-import { resetMapsKey } from '../../lib/maps'
-import { errorMessage, store, type SiteSettings } from '../../lib/store'
+import { errorMessage, store, type AdminUser, type SiteSettings } from '../../lib/store'
+import ChangePassword from '../ChangePassword'
 import { Button, Card, ErrorBox, Field, Input, Spinner, Textarea, useUI } from '../ui'
 
-export default function Settings() {
+export default function Settings({ user }: { user: AdminUser }) {
   const { toast } = useUI()
   const [s, setS] = useState<SiteSettings | null>(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'' | 'maps' | 'company'>('')
+  const [busy, setBusy] = useState<'' | 'company'>('')
 
   useEffect(() => {
     store.getSettings().then(setS, (e) => setError(errorMessage(e)))
   }, [])
 
-  const save = (part: 'maps' | 'company', input: Partial<SiteSettings>, done: string) => async (e: FormEvent) => {
+  const save = (part: 'company', input: Partial<SiteSettings>, done: string) => async (e: FormEvent) => {
     e.preventDefault()
     setBusy(part)
     setError('')
     try {
       setS(await store.saveSettings(input))
-      if (part === 'maps') resetMapsKey()
       toast(done)
     } catch (err) {
       setError(errorMessage(err))
@@ -54,19 +53,7 @@ export default function Settings() {
         </form>
       </Card>
 
-      <Card title="Google Maps (live tracking map)">
-        <form onSubmit={save('maps', { googleMapsKey: s.googleMapsKey }, s.googleMapsKey ? 'Google Maps key saved' : 'Google Maps key removed')} className="max-w-[640px] space-y-4">
-          <Field label="Google Maps API key" hint="Shows the live map on the tracking page and on each shipment: origin in red, destination in blue, package at its current location.">
-            <Input value={s.googleMapsKey} onChange={(e) => setS({ ...s, googleMapsKey: e.target.value })} placeholder="AIza…" autoComplete="off" spellCheck={false} />
-          </Field>
-          <div className="rounded-lg bg-alert px-4 py-3 text-[13px] leading-6 text-ink">
-            In Google Cloud Console, enable <strong>Maps JavaScript API</strong> and <strong>Geocoding API</strong> for this key, and under
-            <em> Key restrictions → Websites</em> allow <code>europostal.org/*</code>, <code>*.europostal.org/*</code> and <code>localhost:5320/*</code>.
-            Map keys are visible in visitors' browsers, so this restriction is what stops others using it.
-          </div>
-          <Button type="submit" disabled={busy === 'maps'}>{busy === 'maps' ? 'Saving…' : 'Save'}</Button>
-        </form>
-      </Card>
+      <ChangePassword email={user.email} />
     </div>
   )
 }

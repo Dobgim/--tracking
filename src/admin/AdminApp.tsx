@@ -35,7 +35,7 @@ export default function AdminApp() {
             <Route path="shipments/:id/edit" element={<ShipmentForm />} />
             <Route path="types" element={<Types />} />
             <Route path="account" element={<Account user={user} />} />
-            <Route path="settings" element={<Settings />} />
+            <Route path="settings" element={<Settings user={user} />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>

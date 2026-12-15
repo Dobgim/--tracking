@@ -10,13 +10,13 @@ export type Route =
 export function useRoute(origin: string, destination: string): Route {
   const [route, setRoute] = useState<Route>({ kind: 'loading' })
 
-  useEffect(() => onMapsAuthFailure(() => setRoute({ kind: 'off', message: 'The Google Maps key was rejected. Check it in Admin → Settings and in Google Cloud.' })), [])
+  useEffect(() => onMapsAuthFailure(() => setRoute({ kind: 'off', message: 'The Google Maps key was rejected. Check GOOGLE_MAPS_KEY on the server and the key settings in Google Cloud.' })), [])
 
   useEffect(() => {
     let live = true
     ;(async () => {
       const key = await mapsKey()
-      if (!key) return live && setRoute({ kind: 'off', message: 'The live map will appear here once a Google Maps key is added in Admin → Settings.' })
+      if (!key) return live && setRoute({ kind: 'off', message: 'The live map is not available right now.' })
       let google: any
       try {
         google = await loadGoogleMaps(key)

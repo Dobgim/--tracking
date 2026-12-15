@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorMessage, store, type AdminAccount, type AdminUser } from '../../lib/store'
+import ChangePassword from '../ChangePassword'
 import { Button, Card, ErrorBox, Field, Input, Spinner, fmtDateTime, useUI } from '../ui'
 
 /** Change your own password and manage who can sign in to the dashboard. */
@@ -7,10 +8,6 @@ export default function Account({ user }: { user: AdminUser }) {
   const { toast, confirm } = useUI()
   const [admins, setAdmins] = useState<AdminAccount[] | null>(null)
   const [error, setError] = useState('')
-
-  const [pw, setPw] = useState({ current: '', next: '', repeat: '' })
-  const [pwError, setPwError] = useState('')
-  const [pwBusy, setPwBusy] = useState(false)
 
   const [add, setAdd] = useState({ email: '', password: '' })
   const [addError, setAddError] = useState('')
@@ -20,22 +17,6 @@ export default function Account({ user }: { user: AdminUser }) {
   useEffect(() => {
     load()
   }, [load])
-
-  const changePassword = async (e: FormEvent) => {
-    e.preventDefault()
-    setPwError('')
-    if (pw.next !== pw.repeat) return setPwError('The new passwords do not match.')
-    setPwBusy(true)
-    try {
-      await store.changePassword(pw.current, pw.next)
-      setPw({ current: '', next: '', repeat: '' })
-      toast('Password changed. Other browsers have been signed out.')
-    } catch (err) {
-      setPwError(errorMessage(err))
-    } finally {
-      setPwBusy(false)
-    }
-  }
 
   const addAdmin = async (e: FormEvent) => {
     e.preventDefault()
@@ -73,21 +54,7 @@ export default function Account({ user }: { user: AdminUser }) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Change your password">
-          <form onSubmit={changePassword} className="space-y-4">
-            {pwError && <ErrorBox>{pwError}</ErrorBox>}
-            <Field label="Current password">
-              <Input type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-            </Field>
-            <Field label="New password" hint="At least 8 characters.">
-              <Input type="password" autoComplete="new-password" required minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-            </Field>
-            <Field label="Repeat new password">
-              <Input type="password" autoComplete="new-password" required minLength={8} value={pw.repeat} onChange={(e) => setPw({ ...pw, repeat: e.target.value })} />
-            </Field>
-            <Button type="submit" disabled={pwBusy}>{pwBusy ? 'Saving…' : 'Change password'}</Button>
-          </form>
-        </Card>
+        <ChangePassword email={user.email} />
 
         <Card title="Add an admin">
           <form onSubmit={addAdmin} className="space-y-4">

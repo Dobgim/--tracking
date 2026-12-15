@@ -46,8 +46,8 @@ The tracking page and each shipment page in the dashboard show a live map: **red
 **blue marker = destination**, and the package (gold marker with its status) at its current location.
 When an admin changes the status or location, the map follows; the public tracking page refreshes every 30 seconds.
 
-- The key is saved in the database from **Admin → Settings** (not in the code). `GOOGLE_MAPS_KEY` in the
-  environment is used only if none is saved there.
+- The key comes from the `GOOGLE_MAPS_KEY` environment variable (`.env.local` locally, Vercel → Settings →
+  Environment Variables live). It is not in the code and is not shown in the admin dashboard.
 - In Google Cloud enable **Maps JavaScript API** and **Geocoding API**, and restrict the key to the websites
   `europostal.org/*`, `*.europostal.org/*` and `localhost:5320/*`.
 - Enter locations as "City, Country" (e.g. *Lyon, France*) so they are found on the map. If a location

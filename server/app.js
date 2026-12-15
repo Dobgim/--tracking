@@ -21,7 +21,7 @@ import {
   signOut,
 } from './auth.js'
 import { getDb } from './db.js'
-import { getSettings, saveSettings } from './settings.js'
+import { getMapsKey, getSettings, saveSettings } from './settings.js'
 import * as ships from './shipments.js'
 
 const app = express()
@@ -68,8 +68,7 @@ app.get('/api/track/:code', wrap(async (req, res) => {
 // Public settings the site needs in the browser. A Maps JavaScript key is always visible to
 // visitors' browsers, so restrict it to your domain in Google Cloud.
 app.get('/api/config', wrap(async (_req, res) => {
-  const { googleMapsKey } = await getSettings()
-  res.json({ googleMapsKey })
+  res.json({ googleMapsKey: await getMapsKey() })
 }))
 
 // ---------- admin login ----------
