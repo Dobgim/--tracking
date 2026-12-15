@@ -7,6 +7,9 @@ export interface AdminUser {
 
 export interface SiteSettings {
   googleMapsKey: string
+  /** Printed on invoices. */
+  companyAddress: string
+  companyVat: string
 }
 
 export interface AdminAccount {

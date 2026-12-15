@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ShipmentMap from '../../components/ShipmentMap'
+import { downloadInvoice } from '../invoice'
 import { brand } from '../../data/site'
 import { errorMessage, store } from '../../lib/store'
-import { STATUSES, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
+import { STATUSES, fmtMoney, invoiceTotals, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
 import { Button, Card, ErrorBox, Field, Input, ProgressBar, Select, Spinner, StatusBadge, fmtDate, fmtDateTime, fromLocalInput, toLocalInput, useUI } from '../ui'
 
 function Info({ rows }: { rows: [string, ReactNode][] }) {
@@ -31,6 +32,7 @@ export default function ShipmentDetail() {
   const [draft, setDraft] = useState<EventInput | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [invoicing, setInvoicing] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +68,19 @@ export default function ShipmentDetail() {
       navigate('/admin/shipments')
     } catch (e) {
       toast(errorMessage(e), 'error')
+    }
+  }
+
+  const invoice = async () => {
+    setInvoicing(true)
+    try {
+      const settings = await store.getSettings()
+      await downloadInvoice(s, settings)
+      toast('Invoice downloaded')
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      setInvoicing(false)
     }
   }
 
@@ -151,6 +166,7 @@ export default function ShipmentDetail() {
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button variant="secondary" onClick={copyLink}>Copy tracking link</Button>
           <a href={publicUrl} target="_blank" rel="noopener"><Button variant="secondary">View as customer</Button></a>
+          <Button onClick={invoice} disabled={invoicing}>{invoicing ? 'Preparing…' : 'Download invoice'}</Button>
           <Button variant="secondary" onClick={() => window.print()}>Print</Button>
           <Link to={`/admin/shipments/${s.id}/edit`}><Button>Edit</Button></Link>
           <Button variant="danger" onClick={remove}>Delete</Button>
@@ -202,6 +218,24 @@ export default function ShipmentDetail() {
           ]} />
         </Card>
       </div>
+
+      <Card title="Charges and payment">
+        <div className="grid gap-5 md:grid-cols-[1fr_280px]">
+          <Info rows={[
+            ['Shipping charge', fmtMoney(s.shipping_cost ?? 0, s.currency)],
+            ['Insurance', s.insurance_cost ? fmtMoney(s.insurance_cost, s.currency) : ''],
+            ['Customs & duties', s.customs_cost ? fmtMoney(s.customs_cost, s.currency) : ''],
+            ['Other fees', s.other_cost ? fmtMoney(s.other_cost, s.currency) : ''],
+            ['Payment', `${s.payment_status}${s.payment_method ? ` · ${s.payment_method}` : ''}`],
+            ['Invoice note', s.invoice_note],
+          ]} />
+          <div className="h-fit rounded-lg bg-paper px-4 py-3 text-[14px] ring-1 ring-line">
+            <div className="flex justify-between text-muted"><span>Subtotal</span><span>{fmtMoney(invoiceTotals(s).subtotal, s.currency)}</span></div>
+            <div className="flex justify-between text-muted"><span>VAT ({s.tax_rate ?? 0}%)</span><span>{fmtMoney(invoiceTotals(s).tax, s.currency)}</span></div>
+            <div className="mt-1 flex justify-between border-t border-line pt-1 text-[16px] font-bold text-ink"><span>Total</span><span>{fmtMoney(invoiceTotals(s).total, s.currency)}</span></div>
+          </div>
+        </div>
+      </Card>
 
       {(s.public_note || s.internal_note) && (
         <div className="grid gap-5 md:grid-cols-2">

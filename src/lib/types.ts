@@ -48,6 +48,10 @@ export const STATUS_STYLE: Record<Status, string> = {
 /** Shipping method. */
 export const SERVICE_LEVELS = ['Standard', 'Express', 'Priority'] as const
 
+export const CURRENCIES = ['EUR', 'GBP', 'USD', 'CHF', 'PLN', 'SEK', 'NOK', 'DKK', 'CZK', 'HUF', 'RON', 'CAD', 'AUD', 'AED', 'XAF', 'NGN', 'GHS', 'ZAR'] as const
+export const PAYMENT_STATUSES = ['Unpaid', 'Paid', 'Partially paid', 'Refunded'] as const
+export const PAYMENT_METHODS = ['', 'Bank transfer', 'Card', 'Cash', 'PayPal', 'Other'] as const
+
 export const DEFAULT_TYPES = ['Parcel', 'Document', 'Air Freight', 'Ocean Freight', 'Road Freight', 'Pallet']
 
 export interface Party {
@@ -85,9 +89,37 @@ export interface ShipmentInput {
   pickup_date: string // shipment date
   estimated_delivery: string
   delivered_date: string // set automatically when the status becomes Delivered
+  // charges and payment (used for the invoice)
+  currency: string
+  shipping_cost: number | null
+  insurance_cost: number | null
+  customs_cost: number | null
+  other_cost: number | null
+  tax_rate: number | null // VAT %, e.g. 20
+  payment_status: string
+  payment_method: string
+  invoice_note: string
   // notes
   public_note: string
   internal_note: string
+}
+
+export type MoneyKey = 'shipping_cost' | 'insurance_cost' | 'customs_cost' | 'other_cost'
+
+/** Subtotal, VAT and total for the invoice. */
+export function invoiceTotals(s: Pick<ShipmentInput, MoneyKey | 'tax_rate'>) {
+  const n = (v: number | null) => (v != null && Number.isFinite(v) ? v : 0)
+  const subtotal = n(s.shipping_cost) + n(s.insurance_cost) + n(s.customs_cost) + n(s.other_cost)
+  const tax = Math.round(subtotal * n(s.tax_rate)) / 100
+  return { subtotal, tax, total: subtotal + tax }
+}
+
+export const fmtMoney = (n: number, currency: string) => {
+  try {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency || 'EUR' }).format(n)
+  } catch {
+    return `${n.toFixed(2)} ${currency}`
+  }
 }
 
 export interface Shipment extends ShipmentInput {
@@ -161,6 +193,15 @@ export const emptyShipment = (): ShipmentInput => ({
   pickup_date: new Date().toISOString().slice(0, 10),
   estimated_delivery: '',
   delivered_date: '',
+  currency: 'EUR',
+  shipping_cost: null,
+  insurance_cost: null,
+  customs_cost: null,
+  other_cost: null,
+  tax_rate: null,
+  payment_status: 'Unpaid',
+  payment_method: '',
+  invoice_note: '',
   public_note: '',
   internal_note: '',
 })

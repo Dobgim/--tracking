@@ -78,6 +78,17 @@ CREATE TABLE IF NOT EXISTS shipments (
 );
 CREATE INDEX IF NOT EXISTS shipments_updated_idx ON shipments (updated_at DESC);
 
+-- Charges and payment for the invoice (added later, so existing databases get them too).
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EUR';
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS shipping_cost DOUBLE PRECISION;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS insurance_cost DOUBLE PRECISION;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS customs_cost DOUBLE PRECISION;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS other_cost DOUBLE PRECISION;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS tax_rate DOUBLE PRECISION;
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'Unpaid';
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT '';
+ALTER TABLE shipments ADD COLUMN IF NOT EXISTS invoice_note TEXT NOT NULL DEFAULT '';
+
 CREATE TABLE IF NOT EXISTS shipment_events (
   id          TEXT PRIMARY KEY,
   shipment_id TEXT NOT NULL REFERENCES shipments (id) ON DELETE CASCADE,

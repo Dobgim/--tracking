@@ -12,12 +12,18 @@ export class ValidationError extends Error {
 
 export const STATUSES = ['Pending', 'Processing', 'Picked Up', 'In Transit', 'Customs Clearance', 'Out for Delivery', 'Delivered', 'On Hold', 'Delayed', 'Returned', 'Cancelled']
 const SERVICE_LEVELS = ['Standard', 'Express', 'Priority']
+const PAYMENT_STATUSES = ['Unpaid', 'Paid', 'Partially paid', 'Refunded']
 // Default progress for a status (null = keep the current value). Mirrors STATUS_PROGRESS in src/lib/types.ts.
 const STATUS_PROGRESS = { Pending: 0, Processing: 10, 'Picked Up': 25, 'In Transit': 50, 'Customs Clearance': 65, 'Out for Delivery': 85, Delivered: 100 }
 
 const str = (v, max = 500) => String(v ?? '').trim().slice(0, max)
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : '')
 const place = (city, country) => [city, country].filter(Boolean).join(', ')
+const money = (v) => {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null
+}
 const party = (p = {}) => ({ name: str(p.name, 200), email: str(p.email, 200), phone: str(p.phone, 60), address: str(p.address, 500) })
 export const normalizeTracking = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '')
 
@@ -50,6 +56,18 @@ function clean(input = {}) {
     pickup_date: date(input.pickup_date),
     estimated_delivery: date(input.estimated_delivery),
     delivered_date: date(input.delivered_date),
+    currency: /^[A-Z]{3}$/.test(String(input.currency ?? '')) ? input.currency : 'EUR',
+    shipping_cost: money(input.shipping_cost),
+    insurance_cost: money(input.insurance_cost),
+    customs_cost: money(input.customs_cost),
+    other_cost: money(input.other_cost),
+    tax_rate: (() => {
+      const t = money(input.tax_rate)
+      return t != null && t <= 100 ? t : null
+    })(),
+    payment_status: PAYMENT_STATUSES.includes(input.payment_status) ? input.payment_status : 'Unpaid',
+    payment_method: str(input.payment_method, 40),
+    invoice_note: str(input.invoice_note, 1000),
     public_note: str(input.public_note, 2000),
     internal_note: str(input.internal_note, 4000),
   }
@@ -62,10 +80,22 @@ function clean(input = {}) {
   return s
 }
 
-const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'public_note', 'internal_note']
+const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note', 'public_note', 'internal_note']
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v)
-const fromRow = (r) => r && { ...r, weight_kg: r.weight_kg == null ? null : Number(r.weight_kg), created_at: iso(r.created_at), updated_at: iso(r.updated_at) }
+const num = (v) => (v == null ? null : Number(v))
+const fromRow = (r) =>
+  r && {
+    ...r,
+    weight_kg: num(r.weight_kg),
+    shipping_cost: num(r.shipping_cost),
+    insurance_cost: num(r.insurance_cost),
+    customs_cost: num(r.customs_cost),
+    other_cost: num(r.other_cost),
+    tax_rate: num(r.tax_rate),
+    created_at: iso(r.created_at),
+    updated_at: iso(r.updated_at),
+  }
 const eventRow = (e) => ({ ...e, date: iso(e.date) })
 
 async function trackingTaken(t, exceptId = '') {
@@ -102,6 +132,8 @@ export async function createShipment(input) {
     while (await trackingTaken(s.tracking_number))
   }
   if (s.status === 'Delivered' && !s.delivered_date) s.delivered_date = new Date().toISOString().slice(0, 10)
+  // The location is set by tracking updates; a new shipment starts where it was sent from.
+  if (!s.current_location) s.current_location = s.status === 'Delivered' ? s.destination : s.origin
   const id = crypto.randomUUID()
   const values = COLUMNS.map((c) => (c === 'sender' || c === 'receiver' ? JSON.stringify(s[c]) : s[c]))
   const { rows } = await query(

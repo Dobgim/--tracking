@@ -2,7 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { errorMessage, store } from '../../lib/store'
 import {
+  CURRENCIES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
   SERVICE_LEVELS,
+  fmtMoney,
+  invoiceTotals,
   STATUSES,
   STATUS_PROGRESS,
   emptyShipment,
@@ -13,7 +18,7 @@ import {
 } from '../../lib/types'
 import { Button, Card, ErrorBox, Field, Input, Select, Spinner, Textarea, useUI } from '../ui'
 
-type NumKey = 'weight_kg'
+type NumKey = 'weight_kg' | 'shipping_cost' | 'insurance_cost' | 'customs_cost' | 'other_cost' | 'tax_rate'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -67,7 +72,7 @@ export default function ShipmentForm() {
     setDirty(true)
   }
   const setParty = (who: 'sender' | 'receiver', k: keyof Party, v: string) => set(who, { ...form[who], [k]: v })
-  const setNum = (k: NumKey, v: string) => set(k, v === '' ? null : Math.max(0, Number(v)))
+  const setNum = (k: NumKey, v: string) => set(k, v === '' ? null : Math.max(0, k === 'tax_rate' ? Math.min(100, Number(v)) : Number(v)))
   const setStatus = (s: Status) => {
     const p = STATUS_PROGRESS[s]
     const today = new Date().toISOString().slice(0, 10)
@@ -95,6 +100,7 @@ export default function ShipmentForm() {
   const typeOptions = types.includes(form.shipment_type) || !form.shipment_type ? types : [form.shipment_type, ...types]
   const methodOptions = (SERVICE_LEVELS as readonly string[]).includes(form.service_level) ? SERVICE_LEVELS : [form.service_level, ...SERVICE_LEVELS]
   const num = (k: NumKey) => (form[k] ?? '') as number | ''
+  const totals = invoiceTotals(form)
 
   return (
     <form onSubmit={submit} className="space-y-5 pb-24">
@@ -135,13 +141,10 @@ export default function ShipmentForm() {
         <Field label="Destination city *">
           <Input required value={form.destination_city} onChange={(e) => set('destination_city', e.target.value)} placeholder="e.g. Madrid" maxLength={90} />
         </Field>
-        <Field label="Current package location" hint="Include the city and country (e.g. Lyon, France) so the package shows in the right place on the live map." className="lg:col-span-2">
-          <Input value={form.current_location} onChange={(e) => set('current_location', e.target.value)} placeholder="Where the package is now" />
-        </Field>
-        <Field label={`Journey progress: ${form.progress}%`} className="lg:col-span-2">
+        <Field label={`Journey progress: ${form.progress}%`} className="sm:col-span-2 lg:col-span-4">
           <input type="range" min={0} max={100} step={5} value={form.progress} onChange={(e) => set('progress', Number(e.target.value))} className="mt-2 w-full accent-[#1f4fd8]" />
         </Field>
-        <p className="text-[12px] text-muted sm:col-span-2 lg:col-span-4">The last tracking update is recorded automatically each time the shipment or its history changes.</p>
+        <p className="text-[12px] text-muted sm:col-span-2 lg:col-span-4">The package's current location is set from the tracking updates you add on the shipment page (a new shipment starts at its origin). The last tracking update is recorded automatically.</p>
       </Section>
 
       <Section title="2. Package details">
@@ -181,6 +184,43 @@ export default function ShipmentForm() {
             <Field label="Recipient's email">
               <Input type="email" value={form.receiver.email} onChange={(e) => setParty('receiver', 'email', e.target.value)} />
             </Field>
+          </div>
+        </div>
+      </Card>
+
+      <Card title={<span className="flex items-center gap-2"><span className="h-4 w-1 rounded-full bg-accent" />4. Charges and payment (for the invoice)</span>}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Currency">
+            <Select value={form.currency} onChange={(e) => set('currency', e.target.value)} options={CURRENCIES} />
+          </Field>
+          <Field label="Shipping charge">
+            <Input type="number" min={0} step="0.01" value={num('shipping_cost')} onChange={(e) => setNum('shipping_cost', e.target.value)} placeholder="0.00" />
+          </Field>
+          <Field label="Insurance">
+            <Input type="number" min={0} step="0.01" value={num('insurance_cost')} onChange={(e) => setNum('insurance_cost', e.target.value)} placeholder="0.00" />
+          </Field>
+          <Field label="Customs & duties">
+            <Input type="number" min={0} step="0.01" value={num('customs_cost')} onChange={(e) => setNum('customs_cost', e.target.value)} placeholder="0.00" />
+          </Field>
+          <Field label="Other fees">
+            <Input type="number" min={0} step="0.01" value={num('other_cost')} onChange={(e) => setNum('other_cost', e.target.value)} placeholder="0.00" />
+          </Field>
+          <Field label="VAT rate (%)">
+            <Input type="number" min={0} max={100} step="0.01" value={num('tax_rate')} onChange={(e) => setNum('tax_rate', e.target.value)} placeholder="e.g. 20" />
+          </Field>
+          <Field label="Payment status">
+            <Select value={form.payment_status} onChange={(e) => set('payment_status', e.target.value)} options={PAYMENT_STATUSES} />
+          </Field>
+          <Field label="Payment method">
+            <Select value={form.payment_method} onChange={(e) => set('payment_method', e.target.value)} options={PAYMENT_METHODS} emptyLabel="Not set" />
+          </Field>
+          <Field label="Note on the invoice" hint="e.g. payment instructions or terms." className="sm:col-span-2 lg:col-span-3">
+            <Textarea rows={2} value={form.invoice_note} onChange={(e) => set('invoice_note', e.target.value)} />
+          </Field>
+          <div className="self-end rounded-lg bg-paper px-4 py-3 text-[13px] ring-1 ring-line">
+            <div className="flex justify-between text-muted"><span>Subtotal</span><span>{fmtMoney(totals.subtotal, form.currency)}</span></div>
+            <div className="flex justify-between text-muted"><span>VAT</span><span>{fmtMoney(totals.tax, form.currency)}</span></div>
+            <div className="mt-1 flex justify-between border-t border-line pt-1 text-[15px] font-bold text-ink"><span>Total</span><span>{fmtMoney(totals.total, form.currency)}</span></div>
           </div>
         </div>
       </Card>
