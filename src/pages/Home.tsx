@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icons'
+import { HeroRoutes, Ticker } from '../components/Motion'
 import { CtaBand, PhotoCard, Reveal, SectionTitle, Split } from '../components/Sections'
 import TrackForm from '../components/TrackForm'
 import { brand, faqs, hero, img, industries, services, shippingMethods, steps, values } from '../data/site'
@@ -32,13 +33,22 @@ export default function Home() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden bg-navy">
-        <img src={hero.image} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={hero.image} alt="" className="ken-burns absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-navy/80 via-navy/75 to-navy/90" />
         <div className="bg-grid absolute inset-0 opacity-60" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pt-20 pb-28 md:px-8 lg:pt-28 lg:pb-36">
-          <div className="mx-auto max-w-[860px] animate-fade-up text-center">
+        <div className="blob top-10 -left-20 size-80 bg-blue/45" />
+        <div className="blob top-1/3 -right-16 size-72 bg-accent/20" style={{ animationDelay: '-7s' }} />
+        <HeroRoutes className="absolute inset-x-0 bottom-14 h-[170px] w-full opacity-90 md:h-[220px]" />
+        <div className="relative mx-auto max-w-[1200px] px-5 pt-20 pb-36 md:px-8 lg:pt-28 lg:pb-44">
+          <div className="stagger mx-auto max-w-[860px] text-center">
             <span className="eyebrow !text-accent">{hero.eyebrow}</span>
-            <h1 className="mt-4 text-[40px] leading-[1.05] font-extrabold !text-white md:text-[62px]">{hero.title}</h1>
+            <h1 className="mt-4 text-[40px] leading-[1.05] font-extrabold !text-white md:text-[62px]">
+              {hero.title.includes('all the way home') ? (
+                <>{hero.title.split('all the way home')[0]}<span className="hl">all the way home</span>{hero.title.split('all the way home')[1]}</>
+              ) : (
+                hero.title
+              )}
+            </h1>
             <p className="mx-auto mt-5 max-w-[600px] text-[17px] leading-7 text-white/80">{hero.text}</p>
             <div className="mx-auto mt-8 max-w-[640px] text-left">
               <TrackForm />
@@ -59,13 +69,18 @@ export default function Home() {
       <section className="relative z-10 -mt-14 px-5 md:px-8">
         <div className="mx-auto grid max-w-[1200px] gap-px overflow-hidden rounded-3xl bg-line shadow-[0_30px_60px_-30px_rgba(11,29,58,0.35)] ring-1 ring-line sm:grid-cols-2 lg:grid-cols-4">
           {values.map((v, i) => (
-            <Reveal key={v.title} delay={i * 80} className="h-full bg-white p-6">
-              <div className="grid size-11 place-items-center rounded-xl bg-alert text-blue"><Icon name={v.icon} size={22} /></div>
+            <Reveal key={v.title} delay={i * 80} className="group h-full bg-white p-6 transition-colors duration-300 hover:bg-alert/60">
+              <div className="icon-pop grid size-11 place-items-center rounded-xl bg-alert text-blue transition-colors duration-300 group-hover:bg-blue group-hover:text-white"><Icon name={v.icon} size={22} /></div>
               <h3 className="mt-4 text-[16.5px] font-bold">{v.title}</h3>
               <p className="mt-1.5 text-[14px] leading-6">{v.text}</p>
             </Reveal>
           ))}
         </div>
+      </section>
+
+      {/* Moving strip of services */}
+      <section className="bg-white pt-16">
+        <Ticker items={[...services.map((s) => ({ icon: s.icon, label: s.title })), { icon: 'pin', label: 'Live map tracking' }]} />
       </section>
 
       {/* About split */}
@@ -111,8 +126,8 @@ export default function Home() {
           <SectionTitle light center eyebrow="How tracking works" title="Track your shipment in three steps." />
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {steps.map((s, i) => (
-              <Reveal key={s.title} delay={i * 100} className="relative rounded-2xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur">
-                <div className="font-display text-[56px] leading-none font-extrabold text-accent/90">0{i + 1}</div>
+              <Reveal key={s.title} delay={i * 160} variant="zoom" className="group relative rounded-2xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition-[background-color,transform] duration-500 hover:-translate-y-1.5 hover:bg-white/[0.1]">
+                <div className="icon-pop inline-block font-display text-[56px] leading-none font-extrabold text-accent/90">0{i + 1}</div>
                 <h3 className="mt-4 text-[20px] font-bold !text-white">{s.title}</h3>
                 <p className="mt-2 text-[15px] leading-7 text-white/70">{s.text}</p>
               </Reveal>
@@ -157,8 +172,8 @@ export default function Home() {
           <SectionTitle center eyebrow="Shipping methods" title="Choose the speed that suits you." />
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {shippingMethods.map((m, i) => (
-              <Reveal key={m.name} delay={i * 80} className={`h-full rounded-2xl p-8 ${i === 2 ? 'bg-navy text-white/75' : 'bg-white ring-1 ring-line'}`}>
-                <Icon name={i === 0 ? 'truck' : i === 1 ? 'bolt' : 'shield'} size={28} className={i === 2 ? 'text-accent' : 'text-blue'} />
+              <Reveal key={m.name} delay={i * 120} variant="zoom" className={`group h-full rounded-2xl p-8 transition-[transform,box-shadow] duration-500 hover:-translate-y-2 hover:shadow-[0_30px_60px_-30px_rgba(11,29,58,0.5)] ${i === 2 ? 'shine bg-navy text-white/75' : 'bg-white ring-1 ring-line'}`}>
+                <span className="icon-pop inline-block"><Icon name={i === 0 ? 'truck' : i === 1 ? 'bolt' : 'shield'} size={28} className={i === 2 ? 'text-accent' : 'text-blue'} /></span>
                 <h3 className={`mt-5 text-[22px] font-extrabold ${i === 2 ? '!text-white' : ''}`}>{m.name}</h3>
                 <p className="mt-2 text-[15px] leading-7">{m.text}</p>
               </Reveal>
@@ -191,15 +206,15 @@ export default function Home() {
         <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-[1fr_1.4fr] md:gap-16">
           <div>
             <SectionTitle eyebrow="FAQ" title="Questions, answered." />
-            <Reveal className="mt-6 overflow-hidden rounded-3xl">
-              <img src={img.handshake} alt="Support team at work" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+            <Reveal variant="left" className="group mt-6 overflow-hidden rounded-3xl">
+              <img src={img.handshake} alt="Support team at work" loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
             </Reveal>
             <p className="mt-6 text-[16px] leading-7">
               More answers on our <Link to="/faq" className="font-semibold text-blue hover:underline">FAQ page</Link>, or email{' '}
               <a href={`mailto:${brand.email}`} className="font-semibold text-blue hover:underline">{brand.email}</a>.
             </p>
           </div>
-          <Reveal>
+          <Reveal variant="right">
             <FaqList items={faqs} />
           </Reveal>
         </div>

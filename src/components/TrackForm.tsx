@@ -32,9 +32,9 @@ export default function TrackForm({ initial = '', autoFocus = false }: { initial
       </label>
       <button
         type="submit"
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue px-7 py-3.5 text-[15px] font-semibold text-white transition-[background,transform] hover:bg-blue-dark active:scale-[0.98]"
+        className="shine inline-flex items-center justify-center gap-2 rounded-xl bg-blue px-7 py-3.5 text-[15px] font-semibold text-white transition-[background,transform] hover:bg-blue-dark active:scale-[0.98]"
       >
-        Track <Icon name="arrow" size={18} />
+        Track <Icon name="arrow" size={18} className="nudge" />
       </button>
     </form>
   )

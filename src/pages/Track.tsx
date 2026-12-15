@@ -280,7 +280,7 @@ export default function Track() {
   return (
     <>
       <section className="relative overflow-hidden bg-navy">
-        <img src={img.containers} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={img.containers} alt="" className="ken-burns absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/50" />
         <div className="bg-grid absolute inset-0 opacity-60" />
         <div className="relative mx-auto max-w-[1200px] px-5 pt-14 pb-28 md:px-8 md:pt-16">

@@ -110,6 +110,8 @@
   .faq-item > summary { list-style: none; }
   .faq-item > summary::-webkit-details-marker { display: none; }
   .faq-item[open] .faq-plus { transform: rotate(45deg); }
+  .faq-item[open] > p { animation: rise 450ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .faq-plus { transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 300ms; }
 }
 
 /* Scroll reveal (see Reveal in components/Sections.tsx) */
@@ -122,6 +124,105 @@
   opacity: 1;
   transform: none;
 }
+
+/* Directional reveals: <Reveal variant="left|right|zoom"> */
+.reveal-init[data-variant='left'] { transform: translateX(-48px); }
+.reveal-init[data-variant='right'] { transform: translateX(48px); }
+.reveal-init[data-variant='zoom'] { transform: scale(0.92); }
+.reveal-init.reveal-in[data-variant] { transform: none; }
+/* list items inside a Reveal slide in one by one */
+.reveal-init .reveal-item { opacity: 0; transform: translateX(-14px); transition: opacity 600ms cubic-bezier(0.23, 1, 0.32, 1), transform 600ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reveal-init.reveal-in .reveal-item { opacity: 1; transform: none; }
+/* the small gold line before section labels draws itself in */
+.reveal-init .eyebrow::before { width: 0; transition: width 700ms 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reveal-init.reveal-in .eyebrow::before { width: 18px; }
+
+/* ---------- Motion ---------- */
+
+/* Slow zoom on background photos */
+@keyframes ken-burns {
+  from { transform: scale(1.12) translate3d(-1%, -1%, 0); }
+  to { transform: scale(1) translate3d(0, 0, 0); }
+}
+.ken-burns { animation: ken-burns 18s ease-out both; transform-origin: 60% 40%; will-change: transform; }
+
+/* Staggered entrance: children of .stagger rise in one after another */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.stagger > * { animation: rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 80ms; }
+.stagger > *:nth-child(2) { animation-delay: 200ms; }
+.stagger > *:nth-child(3) { animation-delay: 320ms; }
+.stagger > *:nth-child(4) { animation-delay: 440ms; }
+.stagger > *:nth-child(5) { animation-delay: 560ms; }
+.stagger > *:nth-child(6) { animation-delay: 680ms; }
+
+/* Highlighted word in the hero title: gold underline sweeps in */
+.hl { position: relative; white-space: nowrap; }
+.hl::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0.04em; height: 0.14em; border-radius: 99px;
+  background: var(--color-accent); transform: scaleX(0); transform-origin: left;
+  animation: hl-in 900ms 900ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes hl-in { to { transform: scaleX(1); } }
+
+/* Soft glowing blobs drifting behind dark sections */
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(40px, -30px, 0) scale(1.08); }
+  66% { transform: translate3d(-30px, 20px, 0) scale(0.95); }
+}
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; animation: drift 16s ease-in-out infinite; }
+
+/* Dashed route lines that flow */
+@keyframes dash-flow { to { stroke-dashoffset: -48; } }
+.route-flow { stroke-dasharray: 6 10; animation: dash-flow 1.6s linear infinite; }
+@keyframes ping-soft {
+  0% { transform: scale(0.6); opacity: 0.8; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.ping-soft { transform-box: fill-box; transform-origin: center; animation: ping-soft 2.2s ease-out infinite; }
+
+/* Infinite ticker */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+
+/* Light sweeping across a button */
+.shine { position: relative; overflow: hidden; isolation: isolate; }
+.shine::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%); animation: shine 3.6s ease-in-out infinite;
+}
+@keyframes shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* Light sweep over photo cards on hover */
+.card-sweep { position: relative; }
+.card-sweep::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-110%); transition: transform 900ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.group:hover .card-sweep::after { transform: translateX(110%); }
+
+/* Arrow that nudges forward on hover */
+.nudge { transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+a:hover .nudge, button:hover .nudge, .group:hover .nudge { transform: translateX(4px); }
+
+/* Icon tiles that bounce on hover */
+.group:hover .icon-pop { animation: icon-pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes icon-pop {
+  0% { transform: scale(1) rotate(0); }
+  40% { transform: scale(1.18) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Page change */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 450ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 
 /* Pulse around the package marker on the live map */
 @keyframes ep-ping {
