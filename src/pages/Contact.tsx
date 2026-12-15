@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
-import { brand } from '../data/site'
-import { useTitle } from './InfoPages'
+import { CtaBand, Split } from '../components/Sections'
+import { brand, img } from '../data/site'
+import { useTitle } from '../lib/useTitle'
 
 const field =
   'w-full rounded-xl border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-blue focus:ring-4 focus:ring-blue/10'
@@ -22,7 +23,7 @@ export default function Contact() {
 
   return (
     <>
-      <PageHeader eyebrow="Contact" title="We are here to help.">
+      <PageHeader image={img.scooter} eyebrow="Contact" title="We are here to help.">
         Questions about a delivery? Email us and include your tracking number so we can find your shipment quickly.
       </PageHeader>
 
@@ -69,6 +70,22 @@ export default function Contact() {
           </form>
         </div>
       </section>
+
+      <section className="bg-white px-5 py-24 md:px-8">
+        <div className="mx-auto max-w-[1200px]">
+          <Split
+            image={img.handshake}
+            alt="Support team at work"
+            eyebrow="Support"
+            title="Real people reading every message."
+            text="Our support team handles questions about tracking, delivery dates, address changes and damaged parcels. Including your tracking number helps us find your shipment straight away."
+            points={['Tracking and delivery questions', 'Address changes and delivery problems', 'Questions about our services']}
+            cta={{ label: 'Read the FAQ', to: '/faq' }}
+          />
+        </div>
+      </section>
+
+      <CtaBand image={img.trucks} title="Looking for your parcel?" text="Most questions are answered on the tracking page and its live map." />
     </>
   )
 }

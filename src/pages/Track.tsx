@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icons'
 import ShipmentMap from '../components/ShipmentMap'
 import TrackForm from '../components/TrackForm'
-import { brand } from '../data/site'
+import { brand, img } from '../data/site'
 import { errorMessage, store } from '../lib/store'
 import { STATUS_STYLE, place, type PublicShipment } from '../lib/types'
 
@@ -189,8 +189,9 @@ export default function Track() {
   return (
     <>
       <section className="relative overflow-hidden bg-navy">
-        <div className="bg-grid absolute inset-0" />
-        <div className="absolute -top-40 -right-24 size-[420px] rounded-full bg-blue/40 blur-3xl" />
+        <img src={img.containers} alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/50" />
+        <div className="bg-grid absolute inset-0 opacity-60" />
         <div className="relative mx-auto max-w-[1200px] px-5 pt-14 pb-28 md:px-8 md:pt-16">
           <span className="eyebrow !text-accent">Tracking</span>
           <h1 className="mt-3 text-[34px] leading-tight font-extrabold !text-white md:text-[46px]">Track your shipment</h1>

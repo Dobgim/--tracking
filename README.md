@@ -81,6 +81,14 @@ the internal note. Every `/api/admin/*` route needs a signed-in admin.
 | Pages | `src/pages/` |
 | Images and logo | `public/img/`, `public/favicon.svg` |
 
+## Pages
+
+Home, Track, Services (with sections per service), How It Works, Industries, About, FAQ, Contact,
+Shipping policy, Privacy policy, Terms of service. The Shipping, Privacy and Terms texts are general
+templates; have them checked for your business and country.
+
+Photos in `public/img/photos/` are royalty-free stock from Pexels (Pexels License).
+
 ## Other notes
 
 - The only contact shown on the site is the email in `brand.email` (`src/data/site.ts`). There is no live chat,
