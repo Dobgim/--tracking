@@ -39,14 +39,9 @@ export default function Footer() {
 
         <div>
           <h3 className="mb-4 text-[13px] font-bold tracking-[0.12em] !text-white uppercase">Contact</h3>
-          <div className="flex flex-col gap-2.5">
-            <a href={brand.phoneHref} className="inline-flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-4 py-3 text-[14px] font-semibold text-white ring-1 ring-white/10 transition-colors hover:bg-white/10">
-              <Icon name="phone" size={18} className="text-accent" /> {brand.phone}
-            </a>
-            <a href={`mailto:${brand.email}`} className="inline-flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-4 py-3 text-[14px] font-semibold text-white ring-1 ring-white/10 transition-colors hover:bg-white/10">
-              <Icon name="mail" size={18} className="text-accent" /> {brand.email}
-            </a>
-          </div>
+          <a href={`mailto:${brand.email}`} className="inline-flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-4 py-3 text-[14px] font-semibold text-white ring-1 ring-white/10 transition-colors hover:bg-white/10">
+            <Icon name="mail" size={18} className="text-accent" /> {brand.email}
+          </a>
           <p className="mt-3 text-[13px] leading-5">Include your tracking number and we will get back to you.</p>
         </div>
       </div>

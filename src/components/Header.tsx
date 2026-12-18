@@ -12,9 +12,6 @@ function TopBar() {
         <div className="flex w-full items-center justify-between gap-4 md:w-auto md:justify-end md:gap-5">
           <Link to="/faq" className="hidden hover:text-white md:inline">Help &amp; FAQ</Link>
           <Link to="/shipping-policy" className="hidden hover:text-white md:inline">Shipping policy</Link>
-          <a href={brand.phoneHref} className="hidden items-center gap-1.5 font-semibold text-white hover:text-accent sm:inline-flex">
-            <Icon name="phone" size={14} className="text-accent" /> {brand.phone}
-          </a>
           <a href={`mailto:${brand.email}`} className="inline-flex items-center gap-2 font-semibold text-white hover:text-accent">
             <Icon name="mail" size={15} className="text-accent" /> {brand.email}
           </a>
@@ -137,10 +134,7 @@ export default function Header() {
                 )}
               </div>
             ))}
-            <a href={brand.phoneHref} className="mt-3 flex items-center gap-2 rounded-xl bg-paper px-4 py-3 text-[14.5px] font-semibold text-blue">
-              <Icon name="phone" size={17} /> {brand.phone}
-            </a>
-            <a href={`mailto:${brand.email}`} className="mt-2 flex items-center gap-2 rounded-xl bg-paper px-4 py-3 text-[14.5px] font-semibold text-blue">
+            <a href={`mailto:${brand.email}`} className="mt-3 flex items-center gap-2 rounded-xl bg-paper px-4 py-3 text-[14.5px] font-semibold text-blue">
               <Icon name="mail" size={17} /> {brand.email}
             </a>
           </nav>
