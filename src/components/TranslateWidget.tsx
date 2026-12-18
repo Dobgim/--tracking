@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react'
 declare global {
   interface Window {
     googleTranslateElementInit?: () => void
-    google?: {
-      translate?: {
-        TranslateElement: new (
-          options: { pageLanguage: string; autoDisplay?: boolean },
-          elementId: string,
-        ) => unknown
-      }
-    }
   }
+}
+
+type TranslateCtor = new (
+  options: { pageLanguage: string; autoDisplay?: boolean },
+  elementId: string,
+) => unknown
+
+function getTranslateElement(): TranslateCtor | undefined {
+  return (window.google as { translate?: { TranslateElement?: TranslateCtor } } | undefined)?.translate?.TranslateElement
 }
 
 const ELEMENT_ID = 'google_translate_element'
@@ -68,14 +69,14 @@ export default function TranslateWidget() {
     const init = () => {
       const el = document.getElementById(ELEMENT_ID)
       if (!el || el.childElementCount > 0) return
-      const TranslateElement = window.google?.translate?.TranslateElement
+      const TranslateElement = getTranslateElement()
       if (!TranslateElement) return
       new TranslateElement({ pageLanguage: 'en', autoDisplay: false }, ELEMENT_ID)
     }
 
     window.googleTranslateElementInit = init
 
-    if (window.google?.translate?.TranslateElement) {
+    if (getTranslateElement()) {
       init()
       return
     }
