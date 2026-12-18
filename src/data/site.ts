@@ -8,6 +8,8 @@ export const brand = {
   logo: '/img/logo.svg',
   /** The only contact channel shown anywhere on the site. */
   email: 'contact@europostal.org',
+  phone: '+1(940)6191617',
+  phoneHref: 'tel:+19406191617',
   tagline: 'Parcels and freight across Europe and beyond, tracked from pickup to doorstep.',
 }
 

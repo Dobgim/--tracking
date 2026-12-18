@@ -33,9 +33,14 @@ export default function Contact() {
             <div className="grid size-12 place-items-center rounded-xl bg-white/10 text-accent"><Icon name="mail" size={24} /></div>
             <h2 className="mt-5 text-[24px] font-extrabold !text-white">Email support</h2>
             <p className="mt-2 text-[15px] leading-7">Email is the fastest way to reach us. We reply to every message.</p>
-            <a href={`mailto:${brand.email}`} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-semibold text-blue hover:bg-white/90">
-              {brand.email}
-            </a>
+            <div className="mt-6 flex flex-col gap-3">
+              <a href={brand.phoneHref} className="inline-flex items-center gap-2.5 rounded-full bg-white px-5 py-3 font-semibold text-blue hover:bg-white/90">
+                <Icon name="phone" size={18} /> {brand.phone}
+              </a>
+              <a href={`mailto:${brand.email}`} className="inline-flex items-center gap-2.5 rounded-full bg-white px-5 py-3 font-semibold text-blue hover:bg-white/90">
+                <Icon name="mail" size={18} /> {brand.email}
+              </a>
+            </div>
             <ul className="mt-8 space-y-3 border-t border-white/10 pt-6 text-[14px]">
               {['Include your tracking number', 'Describe the issue in a few words', 'Attach photos if something is damaged'].map((t) => (
                 <li key={t} className="flex items-center gap-2.5"><Icon name="check" size={16} className="text-accent" /> {t}</li>
