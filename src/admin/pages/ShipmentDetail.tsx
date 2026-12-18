@@ -308,7 +308,7 @@ export default function ShipmentDetail() {
             placeholder="Leave a remark for this tracking…"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] text-muted">Only visible in the admin dashboard.</span>
+            <span className="text-[12px] text-muted">Shown on the public tracking page.</span>
             <Button type="submit" disabled={savingRemark || remark === s.remark}>
               {savingRemark ? 'Saving…' : 'Save remark'}
             </Button>

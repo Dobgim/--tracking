@@ -323,6 +323,7 @@ export async function track(code) {
     estimated_delivery: s.estimated_delivery,
     delivered_date: s.delivered_date,
     public_note: s.public_note,
+    remark: s.remark,
     updated_at: s.updated_at,
     events: events.map(({ date, status, location, note }) => ({ date, status, location, note })),
   }

@@ -98,6 +98,16 @@ function Result({ s }: { s: PublicShipment }) {
         <p className="rounded-2xl border-l-4 border-blue bg-alert px-5 py-4 text-[15px] text-ink">{s.public_note}</p>
       )}
 
+      {s.remark && (
+        <section className="rounded-2xl bg-white p-6 ring-1 ring-line">
+          <h2 className="mb-2 flex items-center gap-2.5 text-[17px] font-bold">
+            <span className="grid size-9 place-items-center rounded-lg bg-alert text-blue"><Icon name="doc" size={18} /></span>
+            Remark
+          </h2>
+          <p className="text-[15px] whitespace-pre-wrap text-ink">{s.remark}</p>
+        </section>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel icon="parcel" title="Package details">
           <Row label="Shipment type">{s.shipment_type}</Row>

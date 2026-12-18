@@ -7,7 +7,7 @@ export const brand = {
   url: 'https://europostal.org',
   logo: '/img/logo.svg',
   /** The only contact channel shown anywhere on the site. */
-  email: 'support@europostal.com',
+  email: 'contact@europostal.org',
   tagline: 'Parcels and freight across Europe and beyond, tracked from pickup to doorstep.',
 }
 

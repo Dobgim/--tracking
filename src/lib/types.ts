@@ -193,6 +193,7 @@ export interface PublicShipment extends MovementFields {
   estimated_delivery: string
   delivered_date: string
   public_note: string
+  remark: string
   updated_at: string
   events: Omit<ShipmentEvent, 'id' | 'shipment_id'>[]
 }
