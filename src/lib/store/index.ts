@@ -1,4 +1,4 @@
-import type { EventInput, InvoiceShipment, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
+import type { EventInput, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
 import { StoreError, type AdminAccount, type AdminUser, type SiteSettings, type Store } from './types'
 
 export { StoreError } from './types'
@@ -99,9 +99,6 @@ export const store: Store = {
 
   async track(code) {
     return (await api<{ shipment: PublicShipment | null }>(`/track/${enc(code.trim())}`)).shipment
-  },
-  async invoice(code) {
-    return api<{ invoice: InvoiceShipment; company: Pick<SiteSettings, 'companyAddress' | 'companyVat'> }>(`/track/${enc(code.trim())}/invoice`)
   },
   async setRoute(id, km) {
     return (await api<{ shipment: Shipment }>(`/admin/shipments/${enc(id)}/route`, { method: 'PUT', body: { route_km: km } })).shipment

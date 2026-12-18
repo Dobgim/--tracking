@@ -328,18 +328,3 @@ export async function track(code) {
     events: events.map(({ date, status, location, note }) => ({ date, status, location, note })),
   }
 }
-
-/**
- * Invoice for the customer, opened from /track with the tracking number. Same as the admin
- * invoice except the sender's email and phone, which are not shown publicly.
- */
-export async function publicInvoice(code) {
-  const { rows } = await query('SELECT * FROM shipments WHERE tracking_number = $1', [normalizeTracking(code)])
-  const s = fromRow(rows[0])
-  if (!s) return null
-  const keys = ['tracking_number', 'created_at', 'status', 'shipment_type', 'service_level', 'quantity', 'weight_kg', 'origin', 'destination', 'origin_city', 'origin_country', 'destination_city', 'destination_country', 'pickup_date', 'estimated_delivery', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note']
-  const out = Object.fromEntries(keys.map((k) => [k, s[k]]))
-  out.sender = { name: s.sender.name ?? '', address: s.sender.address ?? '', email: '', phone: '' }
-  out.receiver = { name: s.receiver.name ?? '', address: s.receiver.address ?? '', email: s.receiver.email ?? '', phone: s.receiver.phone ?? '' }
-  return out
-}

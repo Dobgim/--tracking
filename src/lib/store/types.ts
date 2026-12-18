@@ -1,4 +1,4 @@
-import type { EventInput, InvoiceShipment, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
+import type { EventInput, PublicShipment, Shipment, ShipmentEvent, ShipmentInput, ShipmentType } from '../types'
 
 export interface AdminUser {
   id: string
@@ -59,8 +59,6 @@ export interface Store {
 
   // public
   track(trackingNumber: string): Promise<PublicShipment | null>
-  /** The invoice for a tracking number (public, like track()). */
-  invoice(trackingNumber: string): Promise<{ invoice: InvoiceShipment; company: Pick<SiteSettings, 'companyAddress' | 'companyVat'> }>
   /** Saves the measured straight-line route length (km). */
   setRoute(id: string, km: number): Promise<Shipment>
   /** Saves the admin remark for a shipment. */
