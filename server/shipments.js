@@ -70,6 +70,7 @@ function clean(input = {}) {
     invoice_note: str(input.invoice_note, 1000),
     public_note: str(input.public_note, 2000),
     internal_note: str(input.internal_note, 4000),
+    remark: str(input.remark, 4000),
   }
   s.progress_manual = input.progress_manual === true
   s.origin = place(s.origin_city, s.origin_country)
@@ -81,7 +82,7 @@ function clean(input = {}) {
   return s
 }
 
-const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'transport_mode', 'move_from', 'moving_since', 'route_km', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note', 'public_note', 'internal_note']
+const COLUMNS = ['tracking_number', 'status', 'shipment_type', 'service_level', 'transport_mode', 'move_from', 'moving_since', 'route_km', 'quantity', 'weight_kg', 'origin_country', 'origin_city', 'destination_country', 'destination_city', 'origin', 'destination', 'current_location', 'progress', 'sender', 'receiver', 'pickup_date', 'estimated_delivery', 'delivered_date', 'currency', 'shipping_cost', 'insurance_cost', 'customs_cost', 'other_cost', 'tax_rate', 'payment_status', 'payment_method', 'invoice_note', 'public_note', 'internal_note', 'remark']
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v)
 const num = (v) => (v == null ? null : Number(v))
@@ -182,6 +183,13 @@ export async function setRoute(id, km) {
   // Re-anchor the movement so the package does not jump when the length becomes known.
   const m = MOVING.includes(old.status) && old.moving_since ? { move_from: old.progress, moving_since: new Date().toISOString() } : { move_from: old.move_from, moving_since: old.moving_since }
   await query('UPDATE shipments SET route_km = $2, move_from = $3, moving_since = $4 WHERE id = $1', [id, Math.round(n * 10) / 10, m.move_from, m.moving_since])
+  return getShipment(id)
+}
+
+export async function setRemark(id, remark) {
+  const old = await getShipment(id)
+  if (!old) throw new ValidationError('Shipment not found.', 404)
+  await query('UPDATE shipments SET remark = $2, updated_at = now() WHERE id = $1', [id, str(remark, 4000)])
   return getShipment(id)
 }
 
@@ -305,6 +313,8 @@ export async function track(code) {
     server_time: s.server_time,
     sender_name: s.sender.name ?? '',
     sender_address: s.sender.address ?? '',
+    sender_phone: s.sender.phone ?? '',
+    sender_email: s.sender.email ?? '',
     receiver_name: s.receiver.name ?? '',
     receiver_address: s.receiver.address ?? '',
     receiver_phone: s.receiver.phone ?? '',

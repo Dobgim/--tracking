@@ -63,6 +63,8 @@ export interface Store {
   invoice(trackingNumber: string): Promise<{ invoice: InvoiceShipment; company: Pick<SiteSettings, 'companyAddress' | 'companyVat'> }>
   /** Saves the measured straight-line route length (km). */
   setRoute(id: string, km: number): Promise<Shipment>
+  /** Saves the admin remark for a shipment. */
+  setRemark(id: string, remark: string): Promise<Shipment>
 }
 
 export class StoreError extends Error {

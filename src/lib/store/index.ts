@@ -106,6 +106,9 @@ export const store: Store = {
   async setRoute(id, km) {
     return (await api<{ shipment: Shipment }>(`/admin/shipments/${enc(id)}/route`, { method: 'PUT', body: { route_km: km } })).shipment
   },
+  async setRemark(id, remark) {
+    return (await api<{ shipment: Shipment }>(`/admin/shipments/${enc(id)}/remark`, { method: 'PUT', body: { remark } })).shipment
+  },
 }
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.')

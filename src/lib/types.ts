@@ -105,6 +105,7 @@ export interface ShipmentInput {
   // notes
   public_note: string
   internal_note: string
+  remark: string
 }
 
 export type MoneyKey = 'shipping_cost' | 'insurance_cost' | 'customs_cost' | 'other_cost'
@@ -182,6 +183,8 @@ export interface PublicShipment extends MovementFields {
   progress: number
   sender_name: string
   sender_address: string
+  sender_phone: string
+  sender_email: string
   receiver_name: string
   receiver_address: string
   receiver_phone: string
@@ -226,6 +229,7 @@ export const emptyShipment = (): ShipmentInput => ({
   invoice_note: '',
   public_note: '',
   internal_note: '',
+  remark: '',
 })
 
 export const place = (city: string, country: string) => [city.trim(), country.trim()].filter(Boolean).join(', ')

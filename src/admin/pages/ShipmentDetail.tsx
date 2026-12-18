@@ -7,7 +7,7 @@ import { useJourney } from '../../lib/useJourney'
 import { brand } from '../../data/site'
 import { errorMessage, store } from '../../lib/store'
 import { STATUSES, fmtMoney, invoiceTotals, place, type EventInput, type Shipment, type ShipmentEvent, type Status } from '../../lib/types'
-import { Button, Card, ErrorBox, Field, Input, ProgressBar, Select, Spinner, StatusBadge, fmtDate, fmtDateTime, fromLocalInput, toLocalInput, useUI } from '../ui'
+import { Button, Card, ErrorBox, Field, Input, ProgressBar, Select, Spinner, StatusBadge, Textarea, fmtDate, fmtDateTime, fromLocalInput, toLocalInput, useUI } from '../ui'
 
 function Info({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -70,11 +70,14 @@ export default function ShipmentDetail() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [invoicing, setInvoicing] = useState(false)
+  const [remark, setRemark] = useState('')
+  const [savingRemark, setSavingRemark] = useState(false)
 
   const load = useCallback(async () => {
     try {
       const [ship, evs] = await Promise.all([store.getShipment(id), store.listEvents(id)])
       setS(ship)
+      setRemark(ship?.remark ?? '')
       setEvents(evs)
     } catch (e) {
       setError(errorMessage(e))
@@ -134,6 +137,21 @@ export default function ShipmentDetail() {
       toast('Tracking link copied')
     } catch {
       toast(publicUrl)
+    }
+  }
+
+  const saveRemark = async (e: FormEvent) => {
+    e.preventDefault()
+    setSavingRemark(true)
+    try {
+      const updated = await store.setRemark(s.id, remark)
+      setS(updated)
+      setRemark(updated.remark)
+      toast('Remark saved')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setSavingRemark(false)
     }
   }
 
@@ -246,6 +264,8 @@ export default function ShipmentDetail() {
           <Info rows={[
             ['Sender', s.sender.name],
             ['Sender address', s.sender.address],
+            ['Sender phone', s.sender.phone && <a key="sp" href={`tel:${s.sender.phone}`} className="text-blue hover:underline">{s.sender.phone}</a>],
+            ['Sender email', s.sender.email && <a key="se" href={`mailto:${s.sender.email}`} className="text-blue hover:underline">{s.sender.email}</a>],
             ['Recipient', s.receiver.name],
             ['Delivery address', s.receiver.address],
             ['Recipient phone', s.receiver.phone && <a key="p" href={`tel:${s.receiver.phone}`} className="text-blue hover:underline">{s.receiver.phone}</a>],
@@ -278,6 +298,23 @@ export default function ShipmentDetail() {
           {s.internal_note && <Card title="Internal note" className="print:hidden"><p className="text-[14px] whitespace-pre-wrap">{s.internal_note}</p></Card>}
         </div>
       )}
+
+      <Card title="Remark" className="print:hidden">
+        <form onSubmit={saveRemark} className="space-y-3">
+          <Textarea
+            rows={3}
+            value={remark}
+            onChange={(e) => setRemark(e.target.value)}
+            placeholder="Leave a remark for this tracking…"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] text-muted">Only visible in the admin dashboard.</span>
+            <Button type="submit" disabled={savingRemark || remark === s.remark}>
+              {savingRemark ? 'Saving…' : 'Save remark'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       <Card
         title={`Tracking history (${events.length})`}

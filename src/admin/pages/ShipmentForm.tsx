@@ -179,27 +179,41 @@ export default function ShipmentForm() {
       </Section>
 
       <Card title={<span className="flex items-center gap-2"><span className="h-4 w-1 rounded-full bg-accent" />3. Sender and recipient information</span>}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Sender's name *">
-            <Input required value={form.sender.name} onChange={(e) => setParty('sender', 'name', e.target.value)} />
-          </Field>
-          <Field label="Recipient's name *">
-            <Input required value={form.receiver.name} onChange={(e) => setParty('receiver', 'name', e.target.value)} />
-          </Field>
-          <Field label="Sender's address">
-            <Textarea rows={2} value={form.sender.address} onChange={(e) => setParty('sender', 'address', e.target.value)} />
-          </Field>
-          <Field label="Recipient's delivery address *">
-            <Textarea rows={2} required value={form.receiver.address} onChange={(e) => setParty('receiver', 'address', e.target.value)} />
-          </Field>
-          <div className="hidden md:block" />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Recipient's phone">
-              <Input type="tel" value={form.receiver.phone} onChange={(e) => setParty('receiver', 'phone', e.target.value)} />
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-4">
+            <h3 className="text-[14px] font-bold text-navy">Senders Information</h3>
+            <Field label="Sender's name *">
+              <Input required value={form.sender.name} onChange={(e) => setParty('sender', 'name', e.target.value)} />
             </Field>
-            <Field label="Recipient's email">
-              <Input type="email" value={form.receiver.email} onChange={(e) => setParty('receiver', 'email', e.target.value)} />
+            <Field label="Sender's address">
+              <Textarea rows={2} value={form.sender.address} onChange={(e) => setParty('sender', 'address', e.target.value)} />
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Sender's phone">
+                <Input type="tel" value={form.sender.phone} onChange={(e) => setParty('sender', 'phone', e.target.value)} />
+              </Field>
+              <Field label="Sender's email">
+                <Input type="email" value={form.sender.email} onChange={(e) => setParty('sender', 'email', e.target.value)} />
+              </Field>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-[14px] font-bold text-navy">Receivers Information</h3>
+            <Field label="Recipient's name *">
+              <Input required value={form.receiver.name} onChange={(e) => setParty('receiver', 'name', e.target.value)} />
+            </Field>
+            <Field label="Recipient's delivery address *">
+              <Textarea rows={2} required value={form.receiver.address} onChange={(e) => setParty('receiver', 'address', e.target.value)} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Recipient's phone">
+                <Input type="tel" value={form.receiver.phone} onChange={(e) => setParty('receiver', 'phone', e.target.value)} />
+              </Field>
+              <Field label="Recipient's email">
+                <Input type="email" value={form.receiver.email} onChange={(e) => setParty('receiver', 'email', e.target.value)} />
+              </Field>
+            </div>
           </div>
         </div>
       </Card>
@@ -241,13 +255,16 @@ export default function ShipmentForm() {
         </div>
       </Card>
 
-      <Card title="Notes">
-        <div className="grid gap-4 md:grid-cols-2">
+      <Card title="Notes & Remark">
+        <div className="grid gap-4 md:grid-cols-3">
           <Field label="Message for the customer" hint="Shown on the public tracking page.">
             <Textarea value={form.public_note} onChange={(e) => set('public_note', e.target.value)} />
           </Field>
           <Field label="Internal note" hint="Only visible to admins.">
             <Textarea value={form.internal_note} onChange={(e) => set('internal_note', e.target.value)} />
+          </Field>
+          <Field label="Remark" hint="Admin remark for this tracking.">
+            <Textarea value={form.remark} onChange={(e) => set('remark', e.target.value)} />
           </Field>
         </div>
       </Card>
