@@ -80,6 +80,48 @@
   ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 }
 
+/* Google Translate widget in TopBar: clean pill dropdown, hide injected top banner */
+body {
+  top: 0 !important;
+  position: static !important;
+}
+iframe.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd {
+  display: none !important;
+}
+.translate-widget .goog-te-gadget {
+  font-family: var(--font-sans) !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  line-height: 1 !important;
+}
+.translate-widget .goog-te-gadget > span,
+.translate-widget .goog-logo-link {
+  display: none !important;
+}
+.translate-widget select.goog-te-combo {
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  cursor: pointer;
+  max-width: 155px;
+}
+.translate-widget select.goog-te-combo:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+.translate-widget select.goog-te-combo option {
+  background: #0b1d3a;
+  color: #ffffff;
+}
+
 @layer components {
   /* Section label above headings */
   .eyebrow {

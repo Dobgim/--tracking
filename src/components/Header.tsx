@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { brand, mainNav, type NavItem } from '../data/site'
 import { Icon, Logo } from './Icons'
+import TranslateWidget from './TranslateWidget'
 
 function TopBar() {
   return (
-    <div className="hidden bg-navy text-[13px] text-white/75 md:block">
-      <div className="mx-auto flex h-10 max-w-[1200px] items-center justify-between px-5 md:px-8">
-        <span className="inline-flex items-center gap-2"><Icon name="parcel" size={15} className="text-accent" /> Parcels and freight across Europe and beyond</span>
-        <div className="flex items-center gap-6">
-          <Link to="/faq" className="hover:text-white">Help &amp; FAQ</Link>
-          <Link to="/shipping-policy" className="hover:text-white">Shipping policy</Link>
+    <div className="bg-navy text-[13px] text-white/75">
+      <div className="mx-auto flex min-h-10 max-w-[1200px] flex-wrap items-center justify-between gap-2 px-5 py-1.5 md:px-8 md:py-0">
+        <span className="hidden items-center gap-2 md:inline-flex"><Icon name="parcel" size={15} className="text-accent" /> Parcels and freight across Europe and beyond</span>
+        <div className="flex w-full items-center justify-between gap-4 md:w-auto md:justify-end md:gap-5">
+          <Link to="/faq" className="hidden hover:text-white md:inline">Help &amp; FAQ</Link>
+          <Link to="/shipping-policy" className="hidden hover:text-white md:inline">Shipping policy</Link>
           <a href={`mailto:${brand.email}`} className="inline-flex items-center gap-2 font-semibold text-white hover:text-accent">
             <Icon name="mail" size={15} className="text-accent" /> {brand.email}
           </a>
+          <TranslateWidget />
         </div>
       </div>
     </div>
