@@ -2,6 +2,7 @@
 
 import { randomInt } from 'node:crypto'
 import { query } from './db.js'
+import { sendShipmentCreatedEmails, sendShipmentStatusEmail } from './email.js'
 import { MODE_SPEED, MOVING, TRANSPORT_MODES, liveProgress, modeForType, nextMovement } from './movement.js'
 
 export class ValidationError extends Error {
@@ -152,7 +153,13 @@ export async function createShipment(input) {
     [id, ...values],
   )
   await addEventRow(id, { status: s.status, location: s.current_location || s.origin, note: 'Shipment created' })
-  return fromRow(rows[0])
+  const created = fromRow(rows[0])
+  try {
+    await sendShipmentCreatedEmails(created)
+  } catch (err) {
+    console.error('[email] Error sending shipment created email:', err)
+  }
+  return created
 }
 
 export async function updateShipment(id, input) {
@@ -170,8 +177,16 @@ export async function updateShipment(id, input) {
     `UPDATE shipments SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = now() WHERE id = $1 RETURNING *`,
     [id, ...values],
   )
-  if (s.status !== old.status) await addEventRow(id, { status: s.status, location: s.current_location, note: `Status updated to ${s.status}` })
-  return fromRow(rows[0])
+  const updated = fromRow(rows[0])
+  if (s.status !== old.status) {
+    await addEventRow(id, { status: s.status, location: s.current_location, note: `Status updated to ${s.status}` })
+    try {
+      await sendShipmentStatusEmail(updated, old.status, `Status updated to ${s.status}`)
+    } catch (err) {
+      console.error('[email] Error sending shipment status email:', err)
+    }
+  }
+  return updated
 }
 
 /** The straight-line length of the route in km, measured by the admin's map. */
@@ -225,6 +240,16 @@ export async function addEvent(shipmentId, input) {
       'UPDATE shipments SET status = $2, current_location = $3, progress = $4, move_from = $5, moving_since = $6, delivered_date = $7, updated_at = now() WHERE id = $1',
       [shipmentId, e.status, e.location || s.current_location, m.progress, m.move_from, m.moving_since, delivered],
     )
+    if (e.status !== s.status) {
+      const updated = await getShipment(shipmentId)
+      if (updated) {
+        try {
+          await sendShipmentStatusEmail(updated, s.status, e.note || `Status updated to ${e.status}`)
+        } catch (err) {
+          console.error('[email] Error sending tracking event status email:', err)
+        }
+      }
+    }
   } else {
     await query('UPDATE shipments SET updated_at = now() WHERE id = $1', [shipmentId])
   }

@@ -21,6 +21,7 @@ import {
   signOut,
 } from './auth.js'
 import { getDb } from './db.js'
+import { isEmailConfigured, isValidEmail, sendContactEmail } from './email.js'
 import { getMapsKey, getSettings, saveSettings } from './settings.js'
 import * as ships from './shipments.js'
 
@@ -76,6 +77,45 @@ app.get('/api/track/:code', wrap(async (req, res) => {
 // visitors' browsers, so restrict it to your domain in Google Cloud.
 app.get('/api/config', wrap(async (_req, res) => {
   res.json({ googleMapsKey: await getMapsKey() })
+}))
+
+// Simple per-IP rate limit for the public contact form (5 messages per 10 minutes).
+const contactHits = new Map()
+const CONTACT_WINDOW_MS = 10 * 60 * 1000
+const CONTACT_MAX_HITS = 5
+
+function contactRateLimited(ip) {
+  const now = Date.now()
+  const recent = (contactHits.get(ip) || []).filter((t) => now - t < CONTACT_WINDOW_MS)
+  if (recent.length >= CONTACT_MAX_HITS) {
+    contactHits.set(ip, recent)
+    return true
+  }
+  recent.push(now)
+  contactHits.set(ip, recent)
+  return false
+}
+
+app.post('/api/contact', wrap(async (req, res) => {
+  // Honeypot field for bots: silently accept without sending email.
+  if (req.body?.website) return res.json({ ok: true })
+  if (contactRateLimited(req.ip || 'unknown')) {
+    return res.status(429).json({ error: 'Too many messages sent. Please wait a few minutes and try again.' })
+  }
+  const name = String(req.body?.name ?? '').trim().slice(0, 120)
+  const email = String(req.body?.email ?? '').trim().slice(0, 200)
+  const tracking = String(req.body?.tracking ?? '').trim().slice(0, 60)
+  const subject = String(req.body?.subject ?? '').trim().slice(0, 160)
+  const message = String(req.body?.message ?? '').trim().slice(0, 4000)
+
+  if (!name) return res.status(400).json({ error: 'Please enter your name.' })
+  if (!isValidEmail(email)) return res.status(400).json({ error: 'Please enter a valid email address.' })
+  if (!message) return res.status(400).json({ error: 'Please enter your message.' })
+  if (!isEmailConfigured()) {
+    return res.status(503).json({ error: 'Email delivery is not configured yet. Please email contact@europostal.org directly.' })
+  }
+  await sendContactEmail({ name, email, tracking, subject, message })
+  res.json({ ok: true })
 }))
 
 // ---------- admin login ----------
